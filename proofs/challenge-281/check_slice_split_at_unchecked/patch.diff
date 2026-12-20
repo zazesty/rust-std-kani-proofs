@@ -1,0 +1,39 @@
+diff --git a/library/core/src/lib.rs b/library/core/src/lib.rs
+index b0e4d2a..95d0155 100644
+--- a/library/core/src/lib.rs
++++ b/library/core/src/lib.rs
+@@ -429,3 +429,34 @@ mod flux_info;
+ 
+ #[cfg(rapx)]
+ mod rapx_macro {}
++
++#[cfg(kani)]
++#[kani::proof]
++fn check_slice_split_at_unchecked() {
++    const MAX_LEN: usize = 32;
++    let arr: [u32; MAX_LEN] = kani::any();
++    let slice: &[u32] = kani::slice::any_slice_of_array(&arr);
++    let len = slice.len();
++    let mid: usize = kani::any_where(|m| *m <= len);
++
++    kani::cover(mid == 0, "split_at_unchecked at start");
++    kani::cover(mid == len, "split_at_unchecked at end");
++    kani::cover(mid > 0 && mid < len, "split_at_unchecked in middle");
++
++    // SAFETY: `mid <= slice.len()` is guaranteed by `kani::any_where`.
++    let (left, right) = unsafe { slice.split_at_unchecked(mid) };
++
++    assert_eq!(left.len(), mid);
++    assert_eq!(right.len(), len - mid);
++    assert_eq!(left.as_ptr(), slice.as_ptr());
++    assert_eq!(right.as_ptr(), unsafe { slice.as_ptr().add(mid) });
++
++    if !left.is_empty() {
++        let i: usize = kani::any_where(|idx| *idx < left.len());
++        assert_eq!(left[i], slice[i]);
++    }
++    if !right.is_empty() {
++        let j: usize = kani::any_where(|idx| *idx < right.len());
++        assert_eq!(right[j], slice[mid + j]);
++    }
++}
