@@ -1,0 +1,4 @@
+verify_rust_std_repo = "https://github.com/model-checking/verify-rust-std.git"
+verify_rust_std_commit = "d515b96d0bfd704d74569791b340ea0e5ba96176"
+rust_toolchain = "nightly-2026-11-23"
+kani_commit = "a45968896249b9b7b2547fa73a1550a4822883a5"
