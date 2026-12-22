@@ -5,12 +5,14 @@ Mechanically verified Kani proof harnesses and negative-control receipts for Rus
 ## Scoreboard
 
 <!-- SCOREBOARD:START -->
-- **Harnesses proved safe:** 1
-- **Unsafe functions covered:** 1
-- **Challenges touched:** 1
+- **Harnesses proved safe:** 3
+- **Unsafe functions covered:** 3
+- **Challenges touched:** 3
 
 | Date | Challenge | Crate::Fn | Harness | Unsafe | Kani (s) | Peak RSS (MB) |
 |---|---|---|---|---|---|---|
+| 2026-12-22 | #61 | `alloc::string::String::from_raw_parts` | `check_string_from_raw_parts` | yes | 41.89 | 1601.2 |
+| 2026-12-22 | #746 | `alloc::collections::binary_heap::BinaryHeap::from_raw_vec` | `check_binary_heap_from_raw_vec` | yes | 41.15 | 1600.3 |
 | 2026-12-20 | #281 | `core::core::slice::split_at_unchecked` | `check_slice_split_at_unchecked` | yes | 40.6 | 1778.0 |
 <!-- SCOREBOARD:END -->
 

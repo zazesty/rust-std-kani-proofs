@@ -1,0 +1,41 @@
+diff --git a/library/alloc/src/string.rs b/library/alloc/src/string.rs
+index 1e3861b..8d859b3 100644
+--- a/library/alloc/src/string.rs
++++ b/library/alloc/src/string.rs
+@@ -3845,3 +3845,36 @@ impl From<char> for String {
+         c.to_string()
+     }
+ }
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify {
++    use core::kani;
++
++    use super::String;
++
++    #[kani::proof]
++    #[kani::unwind(12)]
++    fn check_string_from_raw_parts() {
++        let input = match kani::any::<u8>() % 4 {
++            0 => "",
++            1 => "ab",
++            2 => "hé",
++            _ => "水🦀",
++        };
++        let spare: usize = if kani::any() { 0 } else { 4 };
++        let mut original = String::with_capacity(input.len() + spare);
++        original.push_str(input);
++        let (ptr, len, capacity) = original.into_raw_parts();
++
++        // SAFETY: These parts came from a String and ownership was relinquished.
++        let restored = unsafe { String::from_raw_parts(ptr, len, capacity) };
++        assert_eq!(restored.as_ptr(), ptr.cast_const());
++        assert_eq!(restored.capacity(), capacity);
++        assert_eq!(restored.len(), input.len());
++        for (index, byte) in restored.bytes().enumerate() {
++            assert_eq!(byte, input.as_bytes()[index]);
++        }
++        drop(restored);
++    }
++}

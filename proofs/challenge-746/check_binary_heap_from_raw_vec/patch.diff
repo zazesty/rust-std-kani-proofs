@@ -1,0 +1,45 @@
+diff --git a/library/alloc/src/collections/binary_heap/mod.rs b/library/alloc/src/collections/binary_heap/mod.rs
+index 2c69b40..52ece5e 100644
+--- a/library/alloc/src/collections/binary_heap/mod.rs
++++ b/library/alloc/src/collections/binary_heap/mod.rs
+@@ -2085,3 +2085,40 @@ impl<'a, T: 'a + Ord + Copy, A: Allocator> Extend<&'a T> for BinaryHeap<T, A> {
+         self.reserve(additional);
+     }
+ }
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify {
++    use core::kani;
++
++    use super::BinaryHeap;
++    use crate::vec::Vec;
++
++    #[kani::proof]
++    #[kani::unwind(9)]
++    fn check_binary_heap_from_raw_vec() {
++        let items: [u16; 3] = kani::any();
++        let len: usize = kani::any_where(|len| *len <= items.len());
++        let input = &items[..len];
++        if len >= 2 {
++            kani::assume(items[0] >= items[1]);
++        }
++        if len == 3 {
++            kani::assume(items[0] >= items[2]);
++        }
++        let data = Vec::from(input);
++        let ptr = data.as_ptr();
++        let capacity = data.capacity();
++
++        // SAFETY: The root is at least as large as every child.
++        let heap = unsafe { BinaryHeap::from_raw_vec(data) };
++        assert_eq!(heap.peek().copied(), input.first().copied());
++        let data = heap.into_vec();
++        assert_eq!(data.len(), len);
++        for index in 0..len {
++            assert_eq!(data[index], input[index]);
++        }
++        assert_eq!(data.as_ptr(), ptr);
++        assert_eq!(data.capacity(), capacity);
++    }
++}
