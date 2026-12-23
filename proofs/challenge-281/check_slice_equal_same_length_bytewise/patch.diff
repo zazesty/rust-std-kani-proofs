@@ -1,0 +1,32 @@
+diff --git a/library/core/src/slice/cmp.rs b/library/core/src/slice/cmp.rs
+index 3abf75c..fc40fb3 100644
+--- a/library/core/src/slice/cmp.rs
++++ b/library/core/src/slice/cmp.rs
+@@ -399,3 +399,27 @@ macro_rules! impl_slice_contains {
+ }
+ 
+ impl_slice_contains!(u16, u32, u64, i16, i32, i64, f32, f64, usize, isize, char);
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_slice_equal_same_length_bytewise {
++    use crate::kani;
++    use super::SlicePartialEq;
++
++    #[kani::proof]
++    #[kani::unwind(7)]
++    fn check_slice_equal_same_length_bytewise() {
++        let a: [u8; 4] = kani::any();
++        let b: [u8; 4] = kani::any();
++        let len = kani::any_where(|l: &usize| *l <= a.len());
++
++        // SAFETY: a and b are both readable for len elements.
++        let eq = unsafe { <u8 as SlicePartialEq<u8>>::equal_same_length(a.as_ptr(), b.as_ptr(), len) };
++        let mut expected = true;
++        for i in 0..len {
++            if a[i] != b[i] {
++                expected = false;
++            }
++        }
++        assert!(eq == expected);
++    }
++}

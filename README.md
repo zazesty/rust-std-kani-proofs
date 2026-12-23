@@ -5,32 +5,32 @@ Mechanically verified Kani proof harnesses and negative-control receipts for Rus
 ## Scoreboard
 
 <!-- SCOREBOARD:START -->
-- **Harnesses proved safe:** 139
-- **Unsafe functions covered:** 137
+- **Harnesses proved safe:** 168
+- **Unsafe functions covered:** 166
 - **Challenges touched:** 14
 
 | Date | Challenge | Crate::Fn | Harness | Unsafe | Kani (s) | Peak RSS (MB) |
 |---|---|---|---|---|---|---|
-| 2026-12-22 | #382 | `alloc::rc::UniqueRc::from_raw_with_allocator` | `check_unique_rc_from_raw_with_allocator` | yes | 35.6 | 1604.1 |
-| 2026-12-22 | #382 | `alloc::rc::UniqueRc::from_inner_in` | `check_unique_rc_from_inner_in` | yes | 36.4 | 1603.9 |
-| 2026-12-22 | #382 | `alloc::rc::UniqueRc<MaybeUninit<T>, A>::assume_init` | `check_unique_rc_assume_init` | yes | 35.42 | 1600.2 |
-| 2026-12-22 | #279 | `core::str::<impl str>::slice_unchecked` | `check_str_slice_unchecked` | yes | 36.88 | 1771.7 |
-| 2026-12-22 | #279 | `core::str::<impl str>::slice_mut_unchecked` | `check_str_slice_mut_unchecked` | yes | 37.74 | 1776.8 |
-| 2026-12-22 | #279 | `core::str::traits::<ops::RangeInclusive<usize> as SliceIndex<str>>::get_unchecked_mut` | `check_str_range_inclusive_get_unchecked_mut` | yes | 37.58 | 1779.5 |
-| 2026-12-22 | #279 | `core::str::traits::<ops::RangeInclusive<usize> as SliceIndex<str>>::get_unchecked` | `check_str_range_inclusive_get_unchecked` | yes | 37.25 | 1773.0 |
-| 2026-12-22 | #279 | `core::str::<impl str>::get_unchecked_mut` | `check_str_get_unchecked_mut_suffix` | yes | 37.49 | 1777.2 |
-| 2026-12-22 | #279 | `core::str::<impl str>::get_unchecked` | `check_str_get_unchecked_inclusive` | yes | 38.62 | 1768.3 |
-| 2026-12-22 | #382 | `alloc::rc::UniqueRcUninit::into_rc` | `check_rc_uninit_into_rc` | yes | 35.8 | 1600.7 |
-| 2026-12-22 | #382 | `alloc::rc::Rc::try_allocate_for_layout` | `check_rc_try_allocate_for_layout` | yes | 36.61 | 1602.2 |
-| 2026-12-22 | #382 | `alloc::rc::Rc::strong_count_from_raw` | `check_rc_strong_count_from_raw` | yes | 35.87 | 1602.5 |
-| 2026-12-22 | #382 | `alloc::rc::Rc::allocate_for_ptr_in` | `check_rc_allocate_for_ptr_in` | yes | 40.72 | 1602.2 |
-| 2026-12-22 | #282 | `core::ptr::<impl *mut [T]>::split_at_mut_unchecked` | `check_raw_slice_split_at_mut_unchecked` | yes | 35.7 | 1610.8 |
-| 2026-12-22 | #282 | `core::ptr::<impl *mut [T]>::split_at_mut` | `check_raw_slice_split_at_mut` | yes | 36.35 | 1606.9 |
-| 2026-12-22 | #282 | `core::ptr::<impl *mut [T]>::get_unchecked_mut` | `check_raw_slice_get_unchecked_mut` | yes | 35.87 | 1606.6 |
-| 2026-12-22 | #281 | `core::ptr::<impl *const [T]>::get_unchecked` | `check_raw_slice_get_unchecked` | yes | 35.84 | 1606.3 |
-| 2026-12-22 | #281 | `core::ptr::<impl *mut [T]>::as_uninit_slice_mut` | `check_raw_slice_as_uninit_slice_mut` | yes | 34.88 | 1605.3 |
-| 2026-12-22 | #281 | `core::ptr::<impl *const [T]>::as_uninit_slice` | `check_raw_slice_as_uninit_slice` | yes | 35.9 | 1606.5 |
-| 2026-12-22 | #16 | `core::ptr::write_volatile` | `check_ptr_write_volatile` | yes | 36.35 | 1601.2 |
+| 2026-12-23 | #282 | `core::slice::iter::Windows::__iterator_get_unchecked` | `check_slice_windows_get_unchecked` | yes | 36.26 | 1778.2 |
+| 2026-12-23 | #282 | `core::slice::iter::RChunksMut::__iterator_get_unchecked` | `check_slice_rchunks_mut_get_unchecked` | yes | 37.2 | 1783.6 |
+| 2026-12-23 | #282 | `core::slice::iter::RChunks::__iterator_get_unchecked` | `check_slice_rchunks_get_unchecked` | yes | 37.37 | 1779.7 |
+| 2026-12-23 | #282 | `core::slice::iter::RChunksExactMut::__iterator_get_unchecked` | `check_slice_rchunks_exact_mut_get_unchecked` | yes | 37.36 | 1781.2 |
+| 2026-12-23 | #282 | `core::slice::iter::RChunksExact::__iterator_get_unchecked` | `check_slice_rchunks_exact_get_unchecked` | yes | 38.73 | 1779.8 |
+| 2026-12-23 | #282 | `core::slice::iter::IterMut::__iterator_get_unchecked` | `check_slice_iter_mut_get_unchecked` | yes | 36.84 | 1780.8 |
+| 2026-12-23 | #282 | `core::slice::iter::Iter::__iterator_get_unchecked` | `check_slice_iter_get_unchecked` | yes | 36.4 | 1781.4 |
+| 2026-12-23 | #281 | `core::slice::index::<ops::RangeToInclusive<usize> as SliceIndex<[T]>>::get_unchecked_mut` | `check_slice_index_range_to_inclusive_get_unchecked_mut` | yes | 36.28 | 1772.6 |
+| 2026-12-23 | #281 | `core::slice::index::<ops::RangeToInclusive<usize> as SliceIndex<[T]>>::get_unchecked` | `check_slice_index_range_to_inclusive_get_unchecked` | yes | 35.82 | 1772.7 |
+| 2026-12-23 | #281 | `core::slice::index::<ops::RangeTo<usize> as SliceIndex<[T]>>::get_unchecked_mut` | `check_slice_index_range_to_get_unchecked_mut` | yes | 37.62 | 1773.9 |
+| 2026-12-23 | #281 | `core::slice::index::<ops::RangeTo<usize> as SliceIndex<[T]>>::get_unchecked` | `check_slice_index_range_to_get_unchecked` | yes | 37.21 | 1775.3 |
+| 2026-12-23 | #281 | `core::slice::index::<ops::RangeInclusive<usize> as SliceIndex<[T]>>::get_unchecked_mut` | `check_slice_index_range_inclusive_get_unchecked_mut` | yes | 36.49 | 1775.0 |
+| 2026-12-23 | #281 | `core::slice::index::<ops::RangeInclusive<usize> as SliceIndex<[T]>>::get_unchecked` | `check_slice_index_range_inclusive_get_unchecked` | yes | 36.63 | 1773.1 |
+| 2026-12-23 | #281 | `core::slice::index::<ops::RangeFull as SliceIndex<[T]>>::get_unchecked_mut` | `check_slice_index_range_full_get_unchecked_mut` | yes | 35.94 | 1772.7 |
+| 2026-12-23 | #281 | `core::slice::index::<ops::RangeFull as SliceIndex<[T]>>::get_unchecked` | `check_slice_index_range_full_get_unchecked` | yes | 36.24 | 1771.2 |
+| 2026-12-23 | #281 | `core::slice::index::<ops::RangeFrom<usize> as SliceIndex<[T]>>::get_unchecked_mut` | `check_slice_index_range_from_get_unchecked_mut` | yes | 36.96 | 1774.5 |
+| 2026-12-23 | #281 | `core::slice::index::<ops::RangeFrom<usize> as SliceIndex<[T]>>::get_unchecked` | `check_slice_index_range_from_get_unchecked` | yes | 35.78 | 1774.6 |
+| 2026-12-23 | #281 | `core::slice::index::<ops::IndexRange as SliceIndex<[T]>>::get_unchecked_mut` | `check_slice_index_index_range_get_unchecked_mut` | yes | 36.58 | 1776.1 |
+| 2026-12-23 | #281 | `core::slice::index::<ops::IndexRange as SliceIndex<[T]>>::get_unchecked` | `check_slice_index_index_range_get_unchecked` | yes | 35.96 | 1777.9 |
+| 2026-12-23 | #281 | `core::slice::index::<(ops::Bound<usize>, ops::Bound<usize>) as SliceIndex<[T]>>::get_unchecked_mut` | `check_slice_index_bounds_get_unchecked_mut` | yes | 37.48 | 1776.8 |
 <!-- SCOREBOARD:END -->
 
 ## Verification & Anti-Cheat Contract

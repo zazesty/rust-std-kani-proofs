@@ -1,0 +1,25 @@
+{
+  "verified": true,
+  "harness_name": "check_slice_rchunks_mut_get_unchecked",
+  "source_relpath": "library/core/src/slice/iter.rs",
+  "integrity": {
+    "ok": true,
+    "errors": [],
+    "files": [
+      "library/core/src/slice/iter.rs"
+    ],
+    "harnesses": [
+      "check_slice_rchunks_mut_get_unchecked"
+    ],
+    "touches_unsafe": true
+  },
+  "kani_seconds": 37.2,
+  "peak_rss_mb": 1783.6,
+  "neg_control_passed": true,
+  "neg_control_seconds": 37.82,
+  "upstream_commit": "d515b96d0bfd704d74569791b340ea0e5ba96176",
+  "kani_commit": "a45968896249b9b7b2547fa73a1550a4822883a5",
+  "kani_harness": "slice::iter::verify_slice_rchunks_mut_get_unchecked::check_slice_rchunks_mut_get_unchecked",
+  "error": "",
+  "output_tail": ""
+}

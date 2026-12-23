@@ -1,0 +1,43 @@
+diff --git a/library/core/src/slice/index.rs b/library/core/src/slice/index.rs
+index 522603c..eab743f 100644
+--- a/library/core/src/slice/index.rs
++++ b/library/core/src/slice/index.rs
+@@ -1069,3 +1069,38 @@ unsafe impl<T> SliceIndex<[T]> for (ops::Bound<usize>, ops::Bound<usize>) {
+         into_slice_range(slice.len(), self).index_mut(slice)
+     }
+ }
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_slice_index_range_from_get_unchecked_mut {
++    use crate::kani;
++    use super::SliceIndex;
++
++    #[kani::proof]
++    #[kani::unwind(7)]
++    fn check_slice_index_range_from_get_unchecked_mut() {
++        let mut data: [u16; 4] = kani::any();
++        let orig = data;
++        let len = kani::any_where(|l: &usize| *l <= data.len());
++        let start = kani::any_where(|s: &usize| *s <= len);
++        let rem = len - start;
++        let new_val: u16 = kani::any();
++        let write_idx = if rem > 0 { kani::any_where(|i: &usize| *i < rem) } else { 0 };
++        let full: &mut [u16] = &mut data[..len];
++
++        // SAFETY: start.. is within bounds of full (start <= len).
++        let ptr = unsafe { SliceIndex::get_unchecked_mut(start.., full) };
++        // SAFETY: ptr points to an initialized mutable suffix of full.
++        let result = unsafe { &mut *ptr };
++        assert!(result.len() == rem);
++        if rem > 0 {
++            result[write_idx] = new_val;
++        }
++        for i in 0..orig.len() {
++            if rem > 0 && i == start + write_idx {
++                assert!(data[i] == new_val);
++            } else {
++                assert!(data[i] == orig[i]);
++            }
++        }
++    }
++}

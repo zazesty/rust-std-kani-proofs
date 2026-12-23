@@ -1,0 +1,35 @@
+diff --git a/library/core/src/slice/iter.rs b/library/core/src/slice/iter.rs
+index 9e5a833..d860b9b 100644
+--- a/library/core/src/slice/iter.rs
++++ b/library/core/src/slice/iter.rs
+@@ -3402,3 +3402,30 @@ mod verify {
+     check_iter_with_ty!(verify_char, char, 50);
+     check_iter_with_ty!(verify_tup, (char, u8), 50);
+ }
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_slice_rchunks_exact_get_unchecked {
++    use crate::kani;
++    use crate::iter::Iterator;
++
++    #[kani::proof]
++    #[kani::unwind(7)]
++    fn check_slice_rchunks_exact_get_unchecked() {
++        let data: [u16; 4] = kani::any();
++        let len = kani::any_where(|l: &usize| *l >= 1 && *l <= data.len());
++        let c = kani::any_where(|c: &usize| *c >= 1 && *c <= len);
++        let mut iter = data[..len].rchunks_exact(c);
++        let n = iter.len();
++        kani::assume(n > 0);
++        let idx = kani::any_where(|i: &usize| *i < n);
++
++        // SAFETY: idx < iter.len().
++        let chunk = unsafe { iter.__iterator_get_unchecked(idx) };
++        let end = len - idx * c;
++        let start = end - c;
++        assert!(chunk.len() == c);
++        for i in 0..c {
++            assert!(chunk[i] == data[start + i]);
++        }
++    }
++}

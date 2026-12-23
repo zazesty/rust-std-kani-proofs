@@ -1,0 +1,58 @@
+diff --git a/library/core/src/slice/index.rs b/library/core/src/slice/index.rs
+index 522603c..481aeb8 100644
+--- a/library/core/src/slice/index.rs
++++ b/library/core/src/slice/index.rs
+@@ -1069,3 +1069,53 @@ unsafe impl<T> SliceIndex<[T]> for (ops::Bound<usize>, ops::Bound<usize>) {
+         into_slice_range(slice.len(), self).index_mut(slice)
+     }
+ }
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_slice_index_bounds_get_unchecked_mut {
++    use crate::kani;
++    use crate::ops::Bound;
++    use super::SliceIndex;
++
++    #[kani::proof]
++    #[kani::unwind(7)]
++    fn check_slice_index_bounds_get_unchecked_mut() {
++        let mut data: [u16; 4] = kani::any();
++        let orig = data;
++        let len = kani::any_where(|l: &usize| *l <= data.len());
++        let start = kani::any_where(|s: &usize| *s <= len);
++        let end = kani::any_where(|e: &usize| start <= *e && *e <= len);
++        let sub_len = end - start;
++        let write_idx = if sub_len > 0 { kani::any_where(|i: &usize| *i < sub_len) } else { 0 };
++        let new_val: u16 = kani::any();
++        let full: &mut [u16] = &mut data[..len];
++
++        let start_bound = match kani::any::<u8>() % 3 {
++            0 => Bound::Included(start),
++            1 if start > 0 => Bound::Excluded(start - 1),
++            _ if start == 0 => Bound::Unbounded,
++            _ => Bound::Included(start),
++        };
++        let end_bound = match kani::any::<u8>() % 3 {
++            0 => Bound::Excluded(end),
++            1 if end > 0 => Bound::Included(end - 1),
++            _ if end == len => Bound::Unbounded,
++            _ => Bound::Excluded(end),
++        };
++
++        // SAFETY: (start_bound, end_bound) resolves to start..end with start <= end <= len.
++        let ptr = unsafe { SliceIndex::get_unchecked_mut((start_bound, end_bound), full) };
++        // SAFETY: ptr points to an initialized mutable subslice of full.
++        let result = unsafe { &mut *ptr };
++        assert!(result.len() == sub_len);
++        if sub_len > 0 {
++            result[write_idx] = new_val;
++        }
++        for i in 0..orig.len() {
++            if sub_len > 0 && i == start + write_idx {
++                assert!(data[i] == new_val);
++            } else {
++                assert!(data[i] == orig[i]);
++            }
++        }
++    }
++}

@@ -1,0 +1,29 @@
+diff --git a/library/core/src/slice/raw.rs b/library/core/src/slice/raw.rs
+index 154c535..a8f5dc1 100644
+--- a/library/core/src/slice/raw.rs
++++ b/library/core/src/slice/raw.rs
+@@ -362,3 +362,24 @@ pub const unsafe fn from_mut_ptr_range<'a, T>(range: Range<*mut T>) -> &'a mut [
+     // SAFETY: the caller must uphold the safety contract for `from_mut_ptr_range`.
+     unsafe { from_raw_parts_mut(range.start, range.end.offset_from_unsigned(range.start)) }
+ }
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_slice_from_raw_parts {
++    use crate::kani;
++    use super::from_raw_parts;
++
++    #[kani::proof]
++    #[kani::unwind(7)]
++    fn check_slice_from_raw_parts() {
++        let data: [u16; 4] = kani::any();
++        let offset = kani::any_where(|o: &usize| *o <= data.len());
++        let len = kani::any_where(|l: &usize| *l <= data.len() - offset);
++
++        // SAFETY: data.as_ptr().add(offset) is aligned, non-null, and valid for len reads.
++        let slice = unsafe { from_raw_parts(data.as_ptr().add(offset), len) };
++        assert!(slice.len() == len);
++        for i in 0..len {
++            assert!(slice[i] == data[offset + i]);
++        }
++    }
++}
