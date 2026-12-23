@@ -1,0 +1,35 @@
+diff --git a/library/alloc/src/rcs/rc.rs b/library/alloc/src/rcs/rc.rs
+index 1874441..461ea80 100644
+--- a/library/alloc/src/rcs/rc.rs
++++ b/library/alloc/src/rcs/rc.rs
+@@ -4858,3 +4858,30 @@ impl<T: ?Sized + Allocator, A: Allocator> AllocatorNightly for Rc<T, A> {}
+ 
+ #[unstable(feature = "allocator_ext", issue = "163177", implied_by = "allocator_api")]
+ unsafe impl<T: Allocator + ?Sized, A: AllocatorClone> AllocatorClone for Rc<T, A> {}
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_rc_data_offset {
++    use core::kani;
++
++    #[kani::proof]
++    fn check_rc_data_offset() {
++        use super::{Rc, data_offset};
++        use core::ptr;
++
++        #[repr(align(32))]
++        struct Aligned(u8);
++
++        let payload: u8 = kani::any();
++        let rc: Rc<[Aligned]> = Rc::new([Aligned(payload)]);
++        let data = Rc::as_ptr(&rc);
++        let header = rc.ptr.as_ptr();
++
++        // SAFETY: data points to a live Rc allocation and retains its slice metadata.
++        let offset = unsafe { data_offset(data) };
++        assert!(offset >= 2 * size_of::<usize>());
++        assert!(offset % align_of::<Aligned>() == 0);
++        assert!(ptr::addr_eq(header.cast::<u8>().wrapping_add(offset), data));
++        assert!(rc[0].0 == payload);
++    }
++}

@@ -1,0 +1,33 @@
+diff --git a/library/core/src/str/converts.rs b/library/core/src/str/converts.rs
+index 5f458d0..6aeda9a 100644
+--- a/library/core/src/str/converts.rs
++++ b/library/core/src/str/converts.rs
+@@ -254,3 +254,28 @@ pub const unsafe fn from_raw_parts_mut<'a>(ptr: *mut u8, len: usize) -> &'a mut
+     // SAFETY: the caller must uphold the safety contract for `from_raw_parts_mut`.
+     unsafe { &mut *ptr::from_raw_parts_mut(ptr, len) }
+ }
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_str_from_raw_parts {
++    use crate::kani;
++
++    #[kani::proof]
++    #[kani::unwind(7)]
++    fn check_str_from_raw_parts() {
++        use super::from_raw_parts;
++
++        let suffix = kani::any_where(|byte: &u8| byte.is_ascii());
++        let storage = [b'!', 0xf0, 0x9f, 0xa6, 0x80, suffix];
++        let start = if kani::any() { 1 } else { 5 };
++        let end = kani::any_where(|end: &usize| *end == 5 || *end == 6);
++        let expected = &storage[start..end];
++
++        // SAFETY: This initialized slice is bounded by UTF-8 character boundaries.
++        let text = unsafe { from_raw_parts(expected.as_ptr(), expected.len()) };
++        assert!(text.as_ptr() == expected.as_ptr() && text.len() == expected.len());
++        for i in 0..expected.len() {
++            assert!(text.as_bytes()[i] == expected[i]);
++        }
++    }
++}

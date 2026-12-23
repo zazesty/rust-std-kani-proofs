@@ -1,0 +1,36 @@
+diff --git a/library/alloc/src/rcs/arc.rs b/library/alloc/src/rcs/arc.rs
+index b76001e..41f2f82 100644
+--- a/library/alloc/src/rcs/arc.rs
++++ b/library/alloc/src/rcs/arc.rs
+@@ -5217,3 +5217,31 @@ impl<T: ?Sized + Allocator, A: Allocator> AllocatorNightly for Arc<T, A> {}
+ 
+ #[unstable(feature = "allocator_ext", issue = "163177", implied_by = "allocator_api")]
+ unsafe impl<T: Allocator + ?Sized, A: AllocatorClone> AllocatorClone for Arc<T, A> {}
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_arc_from_inner_in {
++    use core::kani;
++
++    #[kani::proof]
++    fn check_arc_from_inner_in() {
++        use super::Arc;
++        use crate::alloc::Global;
++
++        let value: u16 = kani::any();
++        let owner = Arc::new(value);
++        let original_ptr = Arc::as_ptr(&owner);
++        let (inner, alloc) = Arc::into_inner_with_allocator(owner);
++
++        // SAFETY: into_inner_with_allocator transferred this allocation's strong reference.
++        let restored = unsafe { Arc::<u16, Global>::from_inner_in(inner, alloc) };
++        assert!(Arc::as_ptr(&restored) == original_ptr);
++        assert!(Arc::strong_count(&restored) == 1);
++        assert!(*restored == value);
++        let shared = Arc::clone(&restored);
++        assert!(Arc::strong_count(&restored) == 2);
++        assert!(*shared == value);
++        drop(shared);
++        assert!(Arc::strong_count(&restored) == 1);
++    }
++}

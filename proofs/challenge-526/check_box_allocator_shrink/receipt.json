@@ -1,0 +1,25 @@
+{
+  "verified": true,
+  "harness_name": "check_box_allocator_shrink",
+  "source_relpath": "library/alloc/src/boxed.rs",
+  "integrity": {
+    "ok": true,
+    "errors": [],
+    "files": [
+      "library/alloc/src/boxed.rs"
+    ],
+    "harnesses": [
+      "check_box_allocator_shrink"
+    ],
+    "touches_unsafe": true
+  },
+  "kani_seconds": 36.71,
+  "peak_rss_mb": 1602.7,
+  "neg_control_passed": true,
+  "neg_control_seconds": 36.71,
+  "upstream_commit": "d515b96d0bfd704d74569791b340ea0e5ba96176",
+  "kani_commit": "a45968896249b9b7b2547fa73a1550a4822883a5",
+  "error": "",
+  "output_tail": "",
+  "kani_harness": "boxed::verify_box_allocator_shrink::check_box_allocator_shrink"
+}

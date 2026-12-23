@@ -1,0 +1,33 @@
+diff --git a/library/core/src/str/converts.rs b/library/core/src/str/converts.rs
+index 5f458d0..2a3198a 100644
+--- a/library/core/src/str/converts.rs
++++ b/library/core/src/str/converts.rs
+@@ -254,3 +254,28 @@ pub const unsafe fn from_raw_parts_mut<'a>(ptr: *mut u8, len: usize) -> &'a mut
+     // SAFETY: the caller must uphold the safety contract for `from_raw_parts_mut`.
+     unsafe { &mut *ptr::from_raw_parts_mut(ptr, len) }
+ }
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_str_from_utf8_unchecked_mut {
++    use crate::kani;
++
++    #[kani::proof]
++    #[kani::unwind(7)]
++    fn check_str_from_utf8_unchecked_mut() {
++        use super::from_utf8_unchecked_mut;
++
++        let suffix = kani::any_where(|byte: &u8| byte.is_ascii());
++        let mut data = [0xe2, 0x82, 0xac, suffix];
++        let start = if kani::any() { 0 } else { 3 };
++        let input = &mut data[start..];
++        let len = input.len();
++        let expected_base = input.as_ptr();
++        // SAFETY: The selected tail starts at a UTF-8 boundary and contains valid UTF-8.
++        let text = unsafe { from_utf8_unchecked_mut(input) };
++        assert!(text.as_ptr() == expected_base && text.len() == len);
++        text.make_ascii_uppercase();
++        assert!(data[0] == 0xe2 && data[1] == 0x82 && data[2] == 0xac);
++        assert!(data[3] == suffix.to_ascii_uppercase());
++    }
++}

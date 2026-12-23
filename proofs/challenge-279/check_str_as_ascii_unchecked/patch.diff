@@ -1,0 +1,31 @@
+diff --git a/library/core/src/str/mod.rs b/library/core/src/str/mod.rs
+index 01c9346..e62111e 100644
+--- a/library/core/src/str/mod.rs
++++ b/library/core/src/str/mod.rs
+@@ -3375,3 +3375,26 @@ impl_fn_for_zst! {
+ // This is required to make `impl From<&str> for Box<dyn Error>` and `impl<E> From<E> for Box<dyn Error>` not overlap.
+ #[stable(feature = "error_in_core_neg_impl", since = "1.65.0")]
+ impl !crate::error::Error for &str {}
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_str_as_ascii_unchecked {
++    use crate::kani;
++
++    #[kani::proof]
++    #[kani::unwind(9)]
++    fn check_str_as_ascii_unchecked() {
++        let source: [u8; 4] = kani::any();
++        kani::assume(source.is_ascii());
++        let len = kani::any_where(|len: &usize| *len <= source.len());
++        let text = crate::str::from_utf8(&source[..len]).unwrap();
++
++        // SAFETY: Every byte of the input is ASCII.
++        let ascii = unsafe { text.as_ascii_unchecked() };
++        assert!(ascii.len() == len);
++        assert!(ascii.as_ptr().cast::<u8>() == source.as_ptr());
++        for i in 0..len {
++            assert!(ascii[i].to_u8() == source[i]);
++        }
++    }
++}

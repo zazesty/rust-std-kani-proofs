@@ -1,0 +1,25 @@
+{
+  "verified": true,
+  "harness_name": "check_arc_initialize_arcinner",
+  "source_relpath": "library/alloc/src/rcs/arc.rs",
+  "integrity": {
+    "ok": true,
+    "errors": [],
+    "files": [
+      "library/alloc/src/rcs/arc.rs"
+    ],
+    "harnesses": [
+      "check_arc_initialize_arcinner"
+    ],
+    "touches_unsafe": true
+  },
+  "kani_seconds": 36.18,
+  "peak_rss_mb": 1600.2,
+  "neg_control_passed": true,
+  "neg_control_seconds": 36.35,
+  "upstream_commit": "d515b96d0bfd704d74569791b340ea0e5ba96176",
+  "kani_commit": "a45968896249b9b7b2547fa73a1550a4822883a5",
+  "error": "",
+  "output_tail": "",
+  "kani_harness": "rcs::arc::verify_arc_initialize_arcinner::check_arc_initialize_arcinner"
+}

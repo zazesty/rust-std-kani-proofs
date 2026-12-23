@@ -1,0 +1,33 @@
+diff --git a/library/core/src/slice/raw.rs b/library/core/src/slice/raw.rs
+index 154c535..0071600 100644
+--- a/library/core/src/slice/raw.rs
++++ b/library/core/src/slice/raw.rs
+@@ -362,3 +362,28 @@ pub const unsafe fn from_mut_ptr_range<'a, T>(range: Range<*mut T>) -> &'a mut [
+     // SAFETY: the caller must uphold the safety contract for `from_mut_ptr_range`.
+     unsafe { from_raw_parts_mut(range.start, range.end.offset_from_unsigned(range.start)) }
+ }
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_slice_from_ptr_range {
++    use crate::kani;
++
++    #[kani::proof]
++    #[kani::unwind(7)]
++    fn check_slice_from_ptr_range() {
++        use super::from_ptr_range;
++
++        let data: [u32; 4] = kani::any();
++        let start = kani::any_where(|start: &usize| *start <= data.len());
++        let end = kani::any_where(|end: &usize| start <= *end && *end <= data.len());
++        let expected = &data[start..end];
++
++        // SAFETY: Both endpoints are derived from the same initialized sub-slice.
++        let actual = unsafe { from_ptr_range(expected.as_ptr_range()) };
++        assert!(actual.as_ptr() == expected.as_ptr());
++        assert!(actual.len() == end - start);
++        for i in 0..actual.len() {
++            assert!(actual[i] == data[start + i]);
++        }
++    }
++}

@@ -1,0 +1,35 @@
+diff --git a/library/alloc/src/vec/mod.rs b/library/alloc/src/vec/mod.rs
+index 1bdec5a..7855e26 100644
+--- a/library/alloc/src/vec/mod.rs
++++ b/library/alloc/src/vec/mod.rs
+@@ -3968,6 +3968,30 @@ fn find_first_duplicate<T: PartialEq>(v: &[T], chunk_size: usize) -> Option<usiz
+         None
+     }
+ 
++
++    #[cfg(kani)]
++    use core::kani;
++
++    #[cfg(kani)]
++    #[kani::proof]
++    #[kani::unwind(7)]
++    fn check_vec_find_duplicate() {
++        let values: [u8; 5] = kani::any();
++        let start = kani::any_where(|start: &usize| (1..values.len()).contains(start));
++        let width = kani::any_where(|width: &usize| (1..=values.len() - start).contains(width));
++        let mut first = None;
++        for i in start..start + width {
++            if values[i] == values[i - 1] {
++                first = Some(i);
++                break;
++            }
++        }
++
++        // SAFETY: The window starts after zero, is in bounds, and fits the 32-bit mask.
++        let duplicate = unsafe { find_duplicate(&values, start, width) };
++        assert!(duplicate == first);
++    }
++
+     // This loop performs chunk_size comparisons in parallel without early exit,
+     // which is what allows for SIMD optimization.
+     while i + chunk_size <= len {

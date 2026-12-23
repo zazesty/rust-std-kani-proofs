@@ -1,0 +1,38 @@
+diff --git a/library/alloc/src/vec/mod.rs b/library/alloc/src/vec/mod.rs
+index 1bdec5a..5eeaa40 100644
+--- a/library/alloc/src/vec/mod.rs
++++ b/library/alloc/src/vec/mod.rs
+@@ -4898,3 +4898,33 @@ mod verify {
+         }
+     }
+ }
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_vec_append_elements_unreserved {
++    use core::kani;
++
++    #[kani::proof]
++    #[kani::unwind(7)]
++    fn check_vec_append_elements_unreserved() {
++        use super::Vec;
++
++        let old: [u16; 2] = kani::any();
++        let source: [u16; 3] = kani::any();
++        let count = kani::any_where(|n: &usize| *n <= source.len());
++        let mut dest = Vec::with_capacity(old.len() + source.len());
++        dest.push(old[0]);
++        dest.push(old[1]);
++        let base = dest.as_ptr();
++
++        // SAFETY: These Copy elements live in a separate allocation, and dest has room.
++        unsafe { dest.append_elements_unreserved(&source[..count]) };
++
++        assert!(dest.as_ptr() == base);
++        assert!(dest.len() == old.len() + count);
++        assert!(dest[0] == old[0] && dest[1] == old[1]);
++        for i in 0..count {
++            assert!(dest[old.len() + i] == source[i]);
++        }
++    }
++}

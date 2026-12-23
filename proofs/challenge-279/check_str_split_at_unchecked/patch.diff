@@ -1,0 +1,32 @@
+diff --git a/library/core/src/str/mod.rs b/library/core/src/str/mod.rs
+index 01c9346..b6216df 100644
+--- a/library/core/src/str/mod.rs
++++ b/library/core/src/str/mod.rs
+@@ -3375,3 +3375,27 @@ impl_fn_for_zst! {
+ // This is required to make `impl From<&str> for Box<dyn Error>` and `impl<E> From<E> for Box<dyn Error>` not overlap.
+ #[stable(feature = "error_in_core_neg_impl", since = "1.65.0")]
+ impl !crate::error::Error for &str {}
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_str_split_at_unchecked {
++    use crate::kani;
++
++    #[kani::proof]
++    #[kani::unwind(8)]
++    fn check_str_split_at_unchecked() {
++        let tail = kani::any_where(|byte: &u8| byte.is_ascii());
++        let data = [b'a', 0xf0, 0x9f, 0xa6, 0x80, tail];
++        let mid = kani::any_where(|mid: &usize| matches!(*mid, 0 | 1 | 5 | 6));
++        // SAFETY: data contains ASCII bytes and the complete UTF-8 encoding of 🦀.
++        let text = unsafe { crate::str::from_utf8_unchecked(&data) };
++
++        // SAFETY: All four offsets are within the text and on UTF-8 boundaries.
++        let (left, right) = unsafe { text.split_at_unchecked(mid) };
++        assert!(left.len() == mid && right.len() == data.len() - mid);
++        for i in 0..data.len() {
++            let byte = if i < mid { left.as_bytes()[i] } else { right.as_bytes()[i - mid] };
++            assert!(byte == data[i]);
++        }
++    }
++}

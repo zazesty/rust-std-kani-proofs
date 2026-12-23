@@ -1,0 +1,31 @@
+diff --git a/library/core/src/slice/ascii.rs b/library/core/src/slice/ascii.rs
+index 52d7929..09acc71 100644
+--- a/library/core/src/slice/ascii.rs
++++ b/library/core/src/slice/ascii.rs
+@@ -910,3 +910,26 @@ pub mod verify {
+         }
+     }
+ }
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_slice_as_ascii_unchecked {
++    use crate::kani;
++
++    #[kani::proof]
++    #[kani::unwind(8)]
++    fn check_slice_as_ascii_unchecked() {
++        let source: [u8; 4] = kani::any();
++        kani::assume(source.is_ascii());
++        let start = kani::any_where(|start: &usize| *start <= source.len());
++        let input = &source[start..];
++
++        // SAFETY: The entire backing array was restricted to ASCII.
++        let ascii = unsafe { input.as_ascii_unchecked() };
++        assert!(ascii.len() == input.len());
++        assert!(ascii.as_ptr().cast::<u8>() == input.as_ptr());
++        for i in 0..input.len() {
++            assert!(ascii[i].to_u8() == input[i]);
++        }
++    }
++}

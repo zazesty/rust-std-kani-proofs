@@ -1,0 +1,29 @@
+diff --git a/library/alloc/src/boxed.rs b/library/alloc/src/boxed.rs
+index e5b186a..22cab25 100644
+--- a/library/alloc/src/boxed.rs
++++ b/library/alloc/src/boxed.rs
+@@ -3227,3 +3227,24 @@ mod verify {
+         assert!(&*cloned == &*boxed);
+     }
+ }
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_box_raw_new_unchecked {
++    use core::kani;
++
++    #[kani::proof]
++    fn check_box_raw_new_unchecked() {
++        use super::BoxRaw;
++
++        let mut data: [u16; 3] = kani::any();
++        let start = kani::any_where(|start: &usize| *start <= data.len());
++        let expected = (&mut data[start..]) as *mut [u16];
++
++        // SAFETY: expected is derived from an initialized, live slice and is non-null.
++        let raw = unsafe { BoxRaw::new_unchecked(expected) };
++        let actual = raw.as_non_null_ptr().as_ptr();
++        assert!(actual.cast::<u16>() == expected.cast::<u16>());
++        assert!(actual.len() == 3 - start);
++    }
++}

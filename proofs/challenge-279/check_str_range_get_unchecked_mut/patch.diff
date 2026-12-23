@@ -1,0 +1,37 @@
+diff --git a/library/core/src/str/traits.rs b/library/core/src/str/traits.rs
+index 480e4a1..e62387a 100644
+--- a/library/core/src/str/traits.rs
++++ b/library/core/src/str/traits.rs
+@@ -930,3 +930,32 @@ impl FromStr for bool {
+         }
+     }
+ }
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_str_range_get_unchecked_mut {
++    use crate::kani;
++
++    #[kani::proof]
++    #[kani::unwind(7)]
++    fn check_str_range_get_unchecked_mut() {
++        use crate::slice::SliceIndex;
++
++        let tail = kani::any_where(|byte: &u8| byte.is_ascii());
++        let mut data = [b'a', 0xc3, 0xa9, tail];
++        let start = kani::any_where(|start: &usize| matches!(*start, 0 | 1 | 3 | 4));
++        let end = kani::any_where(|end: &usize| matches!(*end, 0 | 1 | 3 | 4) && start <= *end);
++        // SAFETY: The array consists of two ASCII bytes and the encoding of é.
++        let text = unsafe { crate::str::from_utf8_unchecked_mut(&mut data) };
++        // SAFETY: Both endpoints are within text and on UTF-8 boundaries.
++        let raw = unsafe { SliceIndex::get_unchecked_mut(start..end, text) };
++        // SAFETY: The borrow of the selected range is unique.
++        let result = unsafe { &mut *raw };
++        assert!(result.len() == end - start);
++        result.make_ascii_uppercase();
++        let expected_first = if start == 0 && end > 0 { b'A' } else { b'a' };
++        let expected_tail = if start <= 3 && end == 4 { tail.to_ascii_uppercase() } else { tail };
++        assert!(data[0] == expected_first && data[1] == 0xc3 && data[2] == 0xa9);
++        assert!(data[3] == expected_tail);
++    }
++}

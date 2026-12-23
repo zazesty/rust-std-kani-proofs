@@ -1,0 +1,33 @@
+diff --git a/library/core/src/slice/index.rs b/library/core/src/slice/index.rs
+index 522603c..45368bf 100644
+--- a/library/core/src/slice/index.rs
++++ b/library/core/src/slice/index.rs
+@@ -1069,3 +1069,28 @@ unsafe impl<T> SliceIndex<[T]> for (ops::Bound<usize>, ops::Bound<usize>) {
+         into_slice_range(slice.len(), self).index_mut(slice)
+     }
+ }
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_slice_get_offset_len {
++    use crate::kani;
++
++    #[kani::proof]
++    fn check_slice_get_offset_len() {
++        use super::get_offset_len_noubcheck;
++
++        let data: [u32; 4] = kani::any();
++        let offset = kani::any_where(|offset: &usize| *offset <= data.len());
++        let len = kani::any_where(|len: &usize| *len <= data.len() - offset);
++        let full: &[u32] = &data;
++
++        // SAFETY: offset and len describe an initialized range inside full.
++        let raw = unsafe { get_offset_len_noubcheck(full, offset, len) };
++        assert!(raw.len() == len);
++        assert!(raw.cast::<u32>() == data.as_ptr().wrapping_add(offset));
++        if len != 0 {
++            // SAFETY: The range is nonempty and contained in the live input array.
++            assert!(unsafe { raw.cast::<u32>().read() } == data[offset]);
++        }
++    }
++}

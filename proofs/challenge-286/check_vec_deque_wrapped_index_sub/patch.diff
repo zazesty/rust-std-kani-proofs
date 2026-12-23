@@ -1,0 +1,29 @@
+diff --git a/library/alloc/src/collections/vec_deque/mod.rs b/library/alloc/src/collections/vec_deque/mod.rs
+index a7b03b8..cd09bfc 100644
+--- a/library/alloc/src/collections/vec_deque/mod.rs
++++ b/library/alloc/src/collections/vec_deque/mod.rs
+@@ -4192,3 +4192,24 @@ mod verify {
+         }
+     }
+ }
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_vec_deque_wrapped_index_sub {
++    use core::kani;
++
++    #[kani::proof]
++    fn check_vec_deque_wrapped_index_sub() {
++        use super::wrap_index;
++
++        let capacity = kani::any_where(|capacity: &usize| *capacity != 0);
++        let base = kani::any_where(|base: &usize| *base < capacity);
++        let offset = kani::any_where(|offset: &usize| *offset <= base);
++        let index = wrap_index(base, capacity);
++
++        // SAFETY: The checked bound keeps the resulting index within capacity.
++        let actual = unsafe { index.sub(offset) };
++        assert!(actual.as_index() == base - offset);
++        assert!(actual.as_index() < capacity);
++    }
++}

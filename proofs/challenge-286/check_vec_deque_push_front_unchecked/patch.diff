@@ -1,0 +1,47 @@
+diff --git a/library/alloc/src/collections/vec_deque/mod.rs b/library/alloc/src/collections/vec_deque/mod.rs
+index a7b03b8..ed35135 100644
+--- a/library/alloc/src/collections/vec_deque/mod.rs
++++ b/library/alloc/src/collections/vec_deque/mod.rs
+@@ -4192,3 +4192,42 @@ mod verify {
+         }
+     }
+ }
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_vec_deque_push_front_unchecked {
++    use core::kani;
++
++    #[kani::proof]
++    #[kani::unwind(10)]
++    fn check_vec_deque_push_front_unchecked() {
++        use super::VecDeque;
++
++        let [a, b, c, x]: [u16; 4] = kani::any();
++        let mut queue = VecDeque::with_capacity(4);
++        queue.push_back(a);
++        queue.push_back(b);
++        if kani::any() {
++            assert!(queue.pop_front() == Some(a));
++            queue.push_back(c);
++            // The front is now in the middle of the allocation.
++            assert!(queue.front() == Some(&b));
++        } else {
++            // The front is at the start of the allocation.
++            assert!(queue.front() == Some(&a));
++        }
++        let first = *queue.front().unwrap();
++        let last = *queue.back().unwrap();
++        let capacity = queue.capacity();
++
++        // SAFETY: The queue holds two elements and its capacity is at least four.
++        unsafe { queue.push_front_unchecked(x) };
++
++        assert!(queue.capacity() == capacity);
++        assert!(queue.len() == 3);
++        assert!(queue.pop_front() == Some(x));
++        assert!(queue.pop_front() == Some(first));
++        assert!(queue.pop_front() == Some(last));
++        assert!(queue.is_empty());
++    }
++}

@@ -1,0 +1,38 @@
+diff --git a/library/alloc/src/string.rs b/library/alloc/src/string.rs
+index 1e3861b..892e425 100644
+--- a/library/alloc/src/string.rs
++++ b/library/alloc/src/string.rs
+@@ -3845,3 +3845,33 @@ impl From<char> for String {
+         c.to_string()
+     }
+ }
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_as_mut_vec {
++    use super::String;
++    use core::kani;
++
++    #[kani::proof]
++    #[kani::unwind(10)]
++    fn check_string_as_mut_vec() {
++        let prefix = if kani::any() { "aé" } else { "🦀" };
++        let replacement = kani::any_where(|byte: &u8| byte.is_ascii());
++        let mut text = String::from(prefix);
++        text.push('x');
++        let len = text.len();
++        let ptr = text.as_ptr();
++
++        {
++            // SAFETY: Replacing the final ASCII byte with another preserves UTF-8.
++            let bytes = unsafe { text.as_mut_vec() };
++            assert!(bytes.as_ptr() == ptr);
++            assert!(bytes.len() == len);
++            assert!(bytes[len - 1] == b'x');
++            bytes[len - 1] = replacement;
++        }
++        assert!(text.len() == len);
++        assert!(text.as_bytes()[len - 1] == replacement);
++        assert!(&text.as_bytes()[..len - 1] == prefix.as_bytes());
++    }
++}

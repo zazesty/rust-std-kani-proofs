@@ -1,0 +1,43 @@
+diff --git a/library/alloc/src/boxed.rs b/library/alloc/src/boxed.rs
+index e5b186a..14466de 100644
+--- a/library/alloc/src/boxed.rs
++++ b/library/alloc/src/boxed.rs
+@@ -3227,3 +3227,38 @@ mod verify {
+         assert!(&*cloned == &*boxed);
+     }
+ }
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_box_allocator_grow {
++    use core::kani;
++
++    #[kani::proof]
++    #[kani::unwind(6)]
++    fn check_box_allocator_grow() {
++        use super::Box;
++        use crate::alloc::{Allocator, Global, Layout};
++
++        let allocator = Box::new(Global);
++        let old_layout = Layout::new::<u16>();
++        let new_layout = Layout::new::<[u16; 2]>();
++        let block = allocator.allocate(old_layout).unwrap().cast::<u16>();
++        let value: u16 = kani::any();
++        let new_value: u16 = kani::any();
++
++        // SAFETY: block is a live allocation for one u16 from this allocator.
++        unsafe { block.as_ptr().write(value) };
++        // SAFETY: old_layout fits the live allocation and the new layout is larger.
++        let grown = unsafe { Allocator::grow(&allocator, block.cast(), old_layout, new_layout) }
++            .unwrap();
++        let ptr = grown.cast::<u16>();
++        assert!(grown.len() >= new_layout.size());
++        // SAFETY: The first u16 is preserved and the second is initialized before its read.
++        unsafe {
++            assert!(ptr.as_ptr().read() == value);
++            ptr.as_ptr().add(1).write(new_value);
++            assert!(ptr.as_ptr().add(1).read() == new_value);
++            allocator.deallocate(ptr.cast(), new_layout);
++        }
++    }
++}

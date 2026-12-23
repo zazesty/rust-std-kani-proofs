@@ -5,32 +5,32 @@ Mechanically verified Kani proof harnesses and negative-control receipts for Rus
 ## Scoreboard
 
 <!-- SCOREBOARD:START -->
-- **Harnesses proved safe:** 73
-- **Unsafe functions covered:** 71
-- **Challenges touched:** 11
+- **Harnesses proved safe:** 108
+- **Unsafe functions covered:** 106
+- **Challenges touched:** 13
 
 | Date | Challenge | Crate::Fn | Harness | Unsafe | Kani (s) | Peak RSS (MB) |
 |---|---|---|---|---|---|---|
-| 2026-12-23 | #279 | `core::core::str::iter::Bytes::__iterator_get_unchecked` | `check_str_bytes_iter_get_unchecked` | yes | 36.35 | 1774.3 |
-| 2026-12-23 | #280 | `core::iter::Zip::as_inner` | `check_zip_as_inner` | yes | 36.48 | 1777.2 |
-| 2026-12-23 | #285 | `alloc::vec::IntoIter::as_inner` | `check_vec_into_iter_as_inner` | yes | 50.87 | 1792.3 |
-| 2026-12-23 | #286 | `alloc::collections::vec_deque::Drain::move_tail` | `check_vec_deque_splice_move_tail` | yes | 40.69 | 1602.4 |
-| 2026-12-23 | #286 | `alloc::collections::vec_deque::Drain::fill` | `check_vec_deque_splice_fill` | yes | 69.84 | 1600.7 |
-| 2026-12-23 | #286 | `alloc::collections::vec_deque::spec_extend::prepend_reversed` | `check_vec_deque_prepend_reversed` | yes | 66.08 | 1600.6 |
-| 2026-12-23 | #286 | `alloc::collections::vec_deque::spec_extend::prepend` | `check_vec_deque_prepend` | yes | 50.77 | 1604.4 |
-| 2026-12-23 | #286 | `alloc::collections::vec_deque::IterMut::__iterator_get_unchecked` | `check_vec_deque_iter_mut_get_unchecked` | yes | 36.77 | 1600.9 |
-| 2026-12-23 | #286 | `alloc::collections::vec_deque::Iter::__iterator_get_unchecked` | `check_vec_deque_iter_get_unchecked` | yes | 36.28 | 1602.7 |
-| 2026-12-23 | #286 | `alloc::collections::vec_deque::Drain::new` | `check_vec_deque_drain_new` | yes | 61.06 | 1601.7 |
-| 2026-12-23 | #286 | `alloc::collections::vec_deque::Drain::as_slices` | `check_vec_deque_drain_as_slices` | yes | 60.25 | 1601.2 |
-| 2026-12-23 | #280 | `core::iter::TakeWhile::as_inner` | `check_take_while_as_inner` | yes | 36.82 | 1774.3 |
-| 2026-12-23 | #280 | `core::iter::Take::as_inner` | `check_take_as_inner` | yes | 36.18 | 1776.0 |
-| 2026-12-23 | #279 | `core::str::validations::next_code_point_reverse` | `check_str_next_code_point_reverse` | yes | 36.42 | 1789.1 |
-| 2026-12-23 | #279 | `core::str::validations::next_code_point` | `check_str_next_code_point` | yes | 44.83 | 1787.8 |
-| 2026-12-23 | #280 | `core::iter::SkipWhile::as_inner` | `check_skip_while_as_inner` | yes | 36.65 | 1775.9 |
-| 2026-12-23 | #280 | `core::iter::Skip::as_inner` | `check_skip_as_inner` | yes | 37.24 | 1776.3 |
-| 2026-12-23 | #280 | `core::iter::Scan::as_inner` | `check_scan_as_inner` | yes | 38.97 | 1775.5 |
-| 2026-12-23 | #280 | `core::iter::MapWhile::as_inner` | `check_map_while_as_inner` | yes | 36.4 | 1776.7 |
-| 2026-12-23 | #280 | `core::iter::Map::as_inner` | `check_map_as_inner` | yes | 35.62 | 1774.5 |
+| 2026-12-23 | #284 | `alloc::vec::find_first_duplicate::find_duplicate` | `check_vec_find_duplicate` | yes | 35.28 | 1603.3 |
+| 2026-12-23 | #286 | `alloc::collections::vec_deque::index::WrappedIndex::sub` | `check_vec_deque_wrapped_index_sub` | yes | 34.44 | 1601.9 |
+| 2026-12-23 | #286 | `alloc::collections::vec_deque::index::WrappedIndex::add` | `check_vec_deque_wrapped_index_add` | yes | 34.73 | 1602.5 |
+| 2026-12-23 | #286 | `alloc::collections::vec_deque::VecDeque::push_front_unchecked` | `check_vec_deque_push_front_unchecked` | yes | 39.09 | 1601.6 |
+| 2026-12-23 | #284 | `alloc::vec::Vec::append_elements_unreserved` | `check_vec_append_elements_unreserved` | yes | 38.15 | 1602.0 |
+| 2026-12-23 | #279 | `core::str::<impl str>::split_at_unchecked` | `check_str_split_at_unchecked` | yes | 34.82 | 1603.7 |
+| 2026-12-23 | #279 | `core::str::<impl str>::split_at_mut_unchecked` | `check_str_split_at_mut_unchecked` | yes | 34.97 | 1602.0 |
+| 2026-12-23 | #279 | `core::str::traits::<ops::Range<usize> as SliceIndex<str>>::get_unchecked_mut` | `check_str_range_get_unchecked_mut` | yes | 35.15 | 1603.2 |
+| 2026-12-23 | #61 | `alloc::string::String::extend_from_escape_default::with_spare` | `check_string_escape_with_spare` | yes | 36.41 | 1601.0 |
+| 2026-12-23 | #61 | `alloc::string::String::as_mut_vec` | `check_string_as_mut_vec` | yes | 39.33 | 1600.5 |
+| 2026-12-23 | #279 | `core::str::converts::from_utf8_unchecked_mut` | `check_str_from_utf8_unchecked_mut` | yes | 37.54 | 1770.9 |
+| 2026-12-23 | #279 | `core::str::converts::from_utf8_unchecked` | `check_str_from_utf8_unchecked` | yes | 36.98 | 1771.7 |
+| 2026-12-23 | #279 | `core::str::converts::from_raw_parts_mut` | `check_str_from_raw_parts_mut` | yes | 36.8 | 1771.8 |
+| 2026-12-23 | #279 | `core::str::converts::from_raw_parts` | `check_str_from_raw_parts` | yes | 36.58 | 1771.1 |
+| 2026-12-23 | #279 | `core::str::<impl str>::as_bytes_mut` | `check_str_as_bytes_mut` | yes | 34.37 | 1604.0 |
+| 2026-12-23 | #279 | `core::str::<impl str>::as_ascii_unchecked` | `check_str_as_ascii_unchecked` | yes | 60.89 | 1827.6 |
+| 2026-12-23 | #281 | `core::slice::index::<usize as SliceIndex<[T]>>::get_unchecked_mut` | `check_slice_index_usize_get_unchecked_mut` | yes | 37.57 | 1774.8 |
+| 2026-12-23 | #281 | `core::slice::index::<usize as SliceIndex<[T]>>::get_unchecked` | `check_slice_index_usize_get_unchecked` | yes | 36.92 | 1776.2 |
+| 2026-12-23 | #281 | `core::slice::index::<Range<usize> as SliceIndex<[T]>>::get_unchecked_mut` | `check_slice_index_range_get_unchecked_mut` | yes | 35.45 | 1608.9 |
+| 2026-12-23 | #281 | `core::slice::index::<Range<usize> as SliceIndex<[T]>>::get_unchecked` | `check_slice_index_range_get_unchecked` | yes | 35.12 | 1606.8 |
 <!-- SCOREBOARD:END -->
 
 ## Verification & Anti-Cheat Contract

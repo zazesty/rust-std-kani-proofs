@@ -1,0 +1,34 @@
+diff --git a/library/core/src/str/converts.rs b/library/core/src/str/converts.rs
+index 5f458d0..45eee63 100644
+--- a/library/core/src/str/converts.rs
++++ b/library/core/src/str/converts.rs
+@@ -254,3 +254,29 @@ pub const unsafe fn from_raw_parts_mut<'a>(ptr: *mut u8, len: usize) -> &'a mut
+     // SAFETY: the caller must uphold the safety contract for `from_raw_parts_mut`.
+     unsafe { &mut *ptr::from_raw_parts_mut(ptr, len) }
+ }
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_str_from_raw_parts_mut {
++    use crate::kani;
++
++    #[kani::proof]
++    #[kani::unwind(7)]
++    fn check_str_from_raw_parts_mut() {
++        use super::from_raw_parts_mut;
++
++        let tail = kani::any_where(|byte: &u8| byte.is_ascii());
++        let mut storage = [b'X', 0xc3, 0xa9, tail, b'Y'];
++        let start = if kani::any() { 1 } else { 3 };
++        let expected = &mut storage[start..4];
++        let ptr = expected.as_mut_ptr();
++        let len = expected.len();
++
++        // SAFETY: The subslice is valid UTF-8, and its unique borrow is used here.
++        let text = unsafe { from_raw_parts_mut(ptr, len) };
++        assert!(text.as_ptr() == ptr && text.len() == len);
++        assert!(text.as_bytes()[len - 1] == tail);
++        text.make_ascii_uppercase();
++        assert!(storage == [b'X', 0xc3, 0xa9, tail.to_ascii_uppercase(), b'Y']);
++    }
++}

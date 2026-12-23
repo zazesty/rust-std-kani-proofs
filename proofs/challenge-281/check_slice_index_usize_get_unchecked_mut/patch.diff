@@ -1,0 +1,36 @@
+diff --git a/library/core/src/slice/index.rs b/library/core/src/slice/index.rs
+index 522603c..e1a7c0a 100644
+--- a/library/core/src/slice/index.rs
++++ b/library/core/src/slice/index.rs
+@@ -1069,3 +1069,31 @@ unsafe impl<T> SliceIndex<[T]> for (ops::Bound<usize>, ops::Bound<usize>) {
+         into_slice_range(slice.len(), self).index_mut(slice)
+     }
+ }
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_slice_index_usize_get_unchecked_mut {
++    use crate::kani;
++
++    #[kani::proof]
++    #[kani::unwind(6)]
++    fn check_slice_index_usize_get_unchecked_mut() {
++        use super::SliceIndex;
++
++        let before: [u32; 4] = kani::any();
++        let mut values = before;
++        let replacement: u32 = kani::any();
++        let len = kani::any_where(|len: &usize| (1..=values.len()).contains(len));
++        let idx = kani::any_where(|idx: &usize| *idx < len);
++        let input = &mut values[..len];
++
++        // SAFETY: input is uniquely borrowed and idx is within the slice.
++        let ptr = unsafe { SliceIndex::get_unchecked_mut(idx, input) };
++        // SAFETY: ptr addresses the selected live element.
++        unsafe { ptr.write(replacement) };
++        for i in 0..values.len() {
++            let expected = if i == idx { replacement } else { before[i] };
++            assert!(values[i] == expected);
++        }
++    }
++}

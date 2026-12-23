@@ -1,0 +1,36 @@
+diff --git a/library/alloc/src/rcs/arc.rs b/library/alloc/src/rcs/arc.rs
+index b76001e..1e1465c 100644
+--- a/library/alloc/src/rcs/arc.rs
++++ b/library/alloc/src/rcs/arc.rs
+@@ -5217,3 +5217,31 @@ impl<T: ?Sized + Allocator, A: Allocator> AllocatorNightly for Arc<T, A> {}
+ 
+ #[unstable(feature = "allocator_ext", issue = "163177", implied_by = "allocator_api")]
+ unsafe impl<T: Allocator + ?Sized, A: AllocatorClone> AllocatorClone for Arc<T, A> {}
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_arc_initialize_arcinner {
++    use core::kani;
++
++    #[kani::proof]
++    fn check_arc_initialize_arcinner() {
++        use super::{Arc, ArcInner};
++        use crate::alloc::{Allocator, Global, Layout};
++
++        let layout = Layout::new::<ArcInner<u32>>();
++        let storage = Global.allocate(layout).unwrap();
++        let data: u32 = kani::any();
++
++        // SAFETY: storage fits ArcInner<u32> and the callback preserves its base pointer.
++        let inner = unsafe { Arc::<u32>::initialize_arcinner(storage, layout, |p| p.cast()) };
++        assert!(inner.cast::<u8>() == storage.cast::<u8>().as_ptr());
++        // SAFETY: The helper initialized the counts; initialize payload before taking ownership.
++        let owner = unsafe {
++            (&raw mut (*inner).data).write(data);
++            Arc::from_ptr(inner)
++        };
++        assert!(Arc::strong_count(&owner) == 1);
++        assert!(Arc::weak_count(&owner) == 0);
++        assert!(*owner == data);
++    }
++}

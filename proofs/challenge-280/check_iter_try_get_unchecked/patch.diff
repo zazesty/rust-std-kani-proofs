@@ -1,0 +1,31 @@
+diff --git a/library/core/src/iter/adapters/zip.rs b/library/core/src/iter/adapters/zip.rs
+index a5dc7e5..982a4c5 100644
+--- a/library/core/src/iter/adapters/zip.rs
++++ b/library/core/src/iter/adapters/zip.rs
+@@ -679,3 +679,26 @@ impl<A: TrustedLen, B: TrustedLen> SpecFold for Zip<A, B> {
+         accum
+     }
+ }
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_iter_try_get_unchecked {
++    use crate::kani;
++
++    #[kani::proof]
++    fn check_iter_try_get_unchecked() {
++        use super::try_get_unchecked;
++
++        let [a, b, c, d]: [u16; 4] = kani::any();
++        let items = [a, b, c, d];
++        let index = kani::any_where(|index: &usize| *index < 3);
++        let mut iter = items.iter();
++        assert!(iter.next() == Some(&a));
++
++        // SAFETY: slice::Iter supports trusted random access, and index is in the remainder.
++        let item = unsafe { try_get_unchecked(&mut iter, index) };
++        assert!(item == &items[index + 1]);
++        assert!(crate::ptr::eq(item, &items[index + 1]));
++        assert!(iter.as_slice().len() == 3);
++    }
++}

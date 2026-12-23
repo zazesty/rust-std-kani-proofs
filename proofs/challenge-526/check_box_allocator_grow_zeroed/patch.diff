@@ -1,0 +1,43 @@
+diff --git a/library/alloc/src/boxed.rs b/library/alloc/src/boxed.rs
+index e5b186a..1bb1819 100644
+--- a/library/alloc/src/boxed.rs
++++ b/library/alloc/src/boxed.rs
+@@ -3227,3 +3227,38 @@ mod verify {
+         assert!(&*cloned == &*boxed);
+     }
+ }
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_box_allocator_grow_zeroed {
++    use core::kani;
++
++    #[kani::proof]
++    #[kani::unwind(6)]
++    fn check_box_allocator_grow_zeroed() {
++        use super::Box;
++        use crate::alloc::{Allocator, Global, Layout};
++
++        let allocator = Box::new(Global);
++        let old_layout = Layout::array::<u8>(1).unwrap();
++        let new_layout = Layout::array::<u8>(3).unwrap();
++        let block = allocator.allocate(old_layout).unwrap().cast::<u8>();
++        let value: u8 = kani::any();
++
++        // SAFETY: block is a fresh one-byte allocation from allocator.
++        unsafe { block.as_ptr().write(value) };
++        // SAFETY: block is live, old_layout fits it, and the new layout is larger.
++        let grown = unsafe { Allocator::grow_zeroed(&allocator, block, old_layout, new_layout) }
++            .unwrap();
++        let new_ptr = grown.cast::<u8>();
++        assert!(grown.len() >= new_layout.size());
++
++        // SAFETY: The prefix was initialized before growth; grow_zeroed initialized the tail.
++        unsafe {
++            assert!(new_ptr.as_ptr().read() == value);
++            assert!(new_ptr.as_ptr().add(1).read() == 0);
++            assert!(new_ptr.as_ptr().add(2).read() == 0);
++            allocator.deallocate(new_ptr, new_layout);
++        }
++    }
++}

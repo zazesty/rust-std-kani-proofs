@@ -1,0 +1,41 @@
+diff --git a/library/alloc/src/string.rs b/library/alloc/src/string.rs
+index 1e3861b..0643f42 100644
+--- a/library/alloc/src/string.rs
++++ b/library/alloc/src/string.rs
+@@ -3255,6 +3255,36 @@ impl String {
+                 }
+             }
+ 
++
++            #[cfg(kani)]
++            use core::kani;
++
++            #[cfg(kani)]
++            #[kani::proof]
++            #[kani::unwind(7)]
++            fn check_string_escape_with_spare() {
++                let prefix: u8 = kani::any();
++                let input: [u8; 3] = kani::any();
++                let written = kani::any_where(|n: &usize| *n <= input.len());
++                let mut bytes = Vec::with_capacity(1);
++                bytes.push(prefix);
++
++                // SAFETY: The closure initializes every byte counted in its return value.
++                unsafe {
++                    with_spare::<3, u8>(&mut bytes, |spare| {
++                        for i in 0..written {
++                            spare[i].write(input[i]);
++                        }
++                        written
++                    });
++                }
++                assert!(bytes.len() == 1 + written);
++                assert!(bytes[0] == prefix);
++                for i in 0..written {
++                    assert!(bytes[1 + i] == input[i]);
++                }
++            }
++
+             for c in middle {
+                 match c {
+                     '\'' | '\"' | '\\' => {

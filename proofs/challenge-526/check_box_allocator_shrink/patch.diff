@@ -1,0 +1,45 @@
+diff --git a/library/alloc/src/boxed.rs b/library/alloc/src/boxed.rs
+index e5b186a..a669019 100644
+--- a/library/alloc/src/boxed.rs
++++ b/library/alloc/src/boxed.rs
+@@ -3227,3 +3227,40 @@ mod verify {
+         assert!(&*cloned == &*boxed);
+     }
+ }
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_box_allocator_shrink {
++    use core::kani;
++
++    #[kani::proof]
++    #[kani::unwind(6)]
++    fn check_box_allocator_shrink() {
++        use super::Box;
++        use crate::alloc::{Allocator, Global, Layout};
++
++        let allocator = Box::new(Global);
++        let old_layout = Layout::array::<u16>(2).unwrap();
++        let new_layout = Layout::array::<u16>(1).unwrap();
++        let block = allocator.allocate(old_layout).unwrap().cast::<u16>();
++        let a: u16 = kani::any();
++        let b: u16 = kani::any();
++
++        // SAFETY: block holds two aligned u16 slots.
++        unsafe {
++            block.as_ptr().write(a);
++            block.as_ptr().add(1).write(b);
++        }
++        // SAFETY: block came from this allocator; new_layout is smaller with the same alignment.
++        let shrunk = unsafe { Allocator::shrink(&allocator, block.cast(), old_layout, new_layout) }
++            .unwrap();
++        let new_ptr = shrunk.cast::<u16>();
++        assert!(shrunk.len() >= new_layout.size());
++
++        // SAFETY: The first u16 was initialized before shrinking and remains live.
++        unsafe {
++            assert!(new_ptr.as_ptr().read() == a);
++            allocator.deallocate(new_ptr.cast(), new_layout);
++        }
++    }
++}

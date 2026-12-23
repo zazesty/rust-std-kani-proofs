@@ -1,0 +1,30 @@
+diff --git a/library/core/src/slice/index.rs b/library/core/src/slice/index.rs
+index 522603c..8109301 100644
+--- a/library/core/src/slice/index.rs
++++ b/library/core/src/slice/index.rs
+@@ -1069,3 +1069,25 @@ unsafe impl<T> SliceIndex<[T]> for (ops::Bound<usize>, ops::Bound<usize>) {
+         into_slice_range(slice.len(), self).index_mut(slice)
+     }
+ }
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_slice_index_usize_get_unchecked {
++    use crate::kani;
++
++    #[kani::proof]
++    fn check_slice_index_usize_get_unchecked() {
++        use super::SliceIndex;
++
++        let values: [u32; 4] = kani::any();
++        let len = kani::any_where(|len: &usize| (1..=values.len()).contains(len));
++        let input = &values[..len];
++        let idx = kani::any_where(|idx: &usize| *idx < len);
++
++        // SAFETY: input is a live slice and idx is strictly within it.
++        let ptr = unsafe { SliceIndex::get_unchecked(idx, input) };
++        assert!(crate::ptr::eq(ptr, &input[idx]));
++        // SAFETY: ptr addresses the initialized element selected from input.
++        assert!(unsafe { *ptr } == values[idx]);
++    }
++}

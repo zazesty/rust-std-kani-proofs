@@ -1,0 +1,32 @@
+diff --git a/library/core/src/str/converts.rs b/library/core/src/str/converts.rs
+index 5f458d0..036ba32 100644
+--- a/library/core/src/str/converts.rs
++++ b/library/core/src/str/converts.rs
+@@ -254,3 +254,27 @@ pub const unsafe fn from_raw_parts_mut<'a>(ptr: *mut u8, len: usize) -> &'a mut
+     // SAFETY: the caller must uphold the safety contract for `from_raw_parts_mut`.
+     unsafe { &mut *ptr::from_raw_parts_mut(ptr, len) }
+ }
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_str_from_utf8_unchecked {
++    use crate::kani;
++
++    #[kani::proof]
++    #[kani::unwind(6)]
++    fn check_str_from_utf8_unchecked() {
++        use super::from_utf8_unchecked;
++
++        let suffix = kani::any_where(|byte: &u8| byte.is_ascii());
++        let data = [0xe2, 0x82, 0xac, suffix];
++        let input = if kani::any() { &data[..] } else { &data[3..] };
++
++        // SAFETY: The first three bytes encode € and the last byte is ASCII.
++        let text = unsafe { from_utf8_unchecked(input) };
++        assert!(text.as_ptr() == input.as_ptr());
++        assert!(text.len() == input.len());
++        for i in 0..input.len() {
++            assert!(text.as_bytes()[i] == input[i]);
++        }
++    }
++}

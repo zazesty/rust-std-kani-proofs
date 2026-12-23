@@ -1,0 +1,32 @@
+diff --git a/library/core/src/str/mod.rs b/library/core/src/str/mod.rs
+index 01c9346..9669cbf 100644
+--- a/library/core/src/str/mod.rs
++++ b/library/core/src/str/mod.rs
+@@ -3375,3 +3375,27 @@ impl_fn_for_zst! {
+ // This is required to make `impl From<&str> for Box<dyn Error>` and `impl<E> From<E> for Box<dyn Error>` not overlap.
+ #[stable(feature = "error_in_core_neg_impl", since = "1.65.0")]
+ impl !crate::error::Error for &str {}
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_str_as_bytes_mut {
++    use crate::kani;
++
++    #[kani::proof]
++    fn check_str_as_bytes_mut() {
++        let original = kani::any_where(|byte: &u8| byte.is_ascii());
++        let replacement = kani::any_where(|byte: &u8| byte.is_ascii());
++        let mut data = [0xc3, 0xa9, original];
++        // SAFETY: The first two bytes encode é and the final byte is ASCII.
++        let text = unsafe { crate::str::from_utf8_unchecked_mut(&mut data) };
++        let base = text.as_ptr();
++
++        // SAFETY: The mutation replaces a whole ASCII character with another.
++        let bytes = unsafe { text.as_bytes_mut() };
++        assert!(bytes.as_ptr() == base && bytes.len() == 3);
++        assert!(bytes[2] == original);
++        bytes[2] = replacement;
++
++        assert!(data[0] == 0xc3 && data[1] == 0xa9 && data[2] == replacement);
++    }
++}

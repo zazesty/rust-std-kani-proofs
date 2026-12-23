@@ -1,0 +1,43 @@
+diff --git a/library/core/src/slice/raw.rs b/library/core/src/slice/raw.rs
+index 154c535..ac87e09 100644
+--- a/library/core/src/slice/raw.rs
++++ b/library/core/src/slice/raw.rs
+@@ -362,3 +362,38 @@ pub const unsafe fn from_mut_ptr_range<'a, T>(range: Range<*mut T>) -> &'a mut [
+     // SAFETY: the caller must uphold the safety contract for `from_mut_ptr_range`.
+     unsafe { from_raw_parts_mut(range.start, range.end.offset_from_unsigned(range.start)) }
+ }
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_slice_from_mut_ptr_range {
++    use crate::kani;
++
++    #[kani::proof]
++    #[kani::unwind(7)]
++    fn check_slice_from_mut_ptr_range() {
++        use super::from_mut_ptr_range;
++
++        let original: [u32; 4] = kani::any();
++        let mut data = original;
++        let start = kani::any_where(|start: &usize| *start <= data.len());
++        let end = kani::any_where(|end: &usize| start <= *end && *end <= data.len());
++        let replacement: u32 = kani::any();
++        {
++            let range = data[start..end].as_mut_ptr_range();
++            let base = range.start;
++            // SAFETY: The range came from a live, uniquely borrowed sub-slice.
++            let slice = unsafe { from_mut_ptr_range(range) };
++            assert!(slice.as_mut_ptr() == base);
++            assert!(slice.len() == end - start);
++            if start < end {
++                assert!(slice[0] == original[start]);
++                slice[0] = replacement;
++            }
++        }
++
++        for i in 0..data.len() {
++            let expected = if i == start && start < end { replacement } else { original[i] };
++            assert!(data[i] == expected);
++        }
++    }
++}

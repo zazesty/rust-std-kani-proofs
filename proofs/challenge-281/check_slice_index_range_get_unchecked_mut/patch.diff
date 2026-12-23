@@ -1,0 +1,40 @@
+diff --git a/library/core/src/slice/index.rs b/library/core/src/slice/index.rs
+index 522603c..4df6e39 100644
+--- a/library/core/src/slice/index.rs
++++ b/library/core/src/slice/index.rs
+@@ -1069,3 +1069,35 @@ unsafe impl<T> SliceIndex<[T]> for (ops::Bound<usize>, ops::Bound<usize>) {
+         into_slice_range(slice.len(), self).index_mut(slice)
+     }
+ }
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_slice_index_range_get_unchecked_mut {
++    use crate::kani;
++
++    #[kani::proof]
++    #[kani::unwind(7)]
++    fn check_slice_index_range_get_unchecked_mut() {
++        use super::SliceIndex;
++
++        let before: [u16; 4] = kani::any();
++        let mut data = before;
++        let replacement: u16 = kani::any();
++        let start = kani::any_where(|start: &usize| *start <= data.len());
++        let end = kani::any_where(|end: &usize| start <= *end && *end <= data.len());
++        let full: &mut [u16] = &mut data;
++
++        // SAFETY: start..end is a valid range within the exclusively borrowed slice.
++        let ptr = unsafe { SliceIndex::get_unchecked_mut(start..end, full) };
++        // SAFETY: The indexed subslice inherits the unique borrow of full.
++        let result = unsafe { &mut *ptr };
++        assert!(result.len() == end - start);
++        for value in result {
++            *value = replacement;
++        }
++        for i in 0..data.len() {
++            let expected = if start <= i && i < end { replacement } else { before[i] };
++            assert!(data[i] == expected);
++        }
++    }
++}

@@ -1,0 +1,34 @@
+diff --git a/library/core/src/slice/index.rs b/library/core/src/slice/index.rs
+index 522603c..8065f02 100644
+--- a/library/core/src/slice/index.rs
++++ b/library/core/src/slice/index.rs
+@@ -1069,3 +1069,29 @@ unsafe impl<T> SliceIndex<[T]> for (ops::Bound<usize>, ops::Bound<usize>) {
+         into_slice_range(slice.len(), self).index_mut(slice)
+     }
+ }
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_slice_index_range_get_unchecked {
++    use crate::kani;
++
++    #[kani::proof]
++    #[kani::unwind(7)]
++    fn check_slice_index_range_get_unchecked() {
++        use super::SliceIndex;
++
++        let data: [u16; 4] = kani::any();
++        let start = kani::any_where(|start: &usize| *start <= data.len());
++        let end = kani::any_where(|end: &usize| start <= *end && *end <= data.len());
++        let full: &[u16] = &data;
++
++        // SAFETY: start..end is a valid subslice range within full.
++        let ptr = unsafe { SliceIndex::get_unchecked(start..end, full) };
++        // SAFETY: ptr points to an initialized part of full for the current borrow.
++        let result = unsafe { &*ptr };
++        assert!(result.len() == end - start);
++        for i in 0..result.len() {
++            assert!(result[i] == data[start + i]);
++        }
++    }
++}
