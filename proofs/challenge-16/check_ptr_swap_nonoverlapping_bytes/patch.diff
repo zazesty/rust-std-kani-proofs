@@ -1,0 +1,49 @@
+diff --git a/library/core/src/ptr/mod.rs b/library/core/src/ptr/mod.rs
+index 9220ac5..fb8f3e4 100644
+--- a/library/core/src/ptr/mod.rs
++++ b/library/core/src/ptr/mod.rs
+@@ -3147,3 +3147,44 @@ mod verify {
+     // in `maybe_uninit.rs`. A byte-granular post-read yields a spurious
+     // counterexample for multi-byte types in this Kani version, so left out.
+ }
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_raw_byte_swap {
++    use crate::kani;
++    use crate::num::NonZero;
++
++    #[repr(align(8))]
++    struct Buffer([u8; 26]);
++
++    #[kani::proof]
++    #[kani::unwind(6)]
++    fn check_ptr_swap_nonoverlapping_bytes() {
++        let before: [u8; 26] = kani::any();
++        let mut actual = Buffer(before);
++        let count: usize = kani::any();
++        kani::assume((1..=12).contains(&count));
++        let base = actual.0.as_mut_ptr();
++
++        // SAFETY: The two byte ranges are in bounds and disjoint, even at count 12.
++        // Their offsets exercise unaligned addresses for the word-sized chunk path.
++        unsafe {
++            super::swap_nonoverlapping_bytes(
++                base.add(1),
++                base.add(14),
++                NonZero::new(count).unwrap(),
++            )
++        };
++
++        let index: usize = kani::any();
++        kani::assume(index < before.len());
++        let expected = if (1..1 + count).contains(&index) {
++            before[index + 13]
++        } else if (14..14 + count).contains(&index) {
++            before[index - 13]
++        } else {
++            before[index]
++        };
++        assert_eq!(actual.0[index], expected);
++    }
++}

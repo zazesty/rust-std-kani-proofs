@@ -1,0 +1,42 @@
+diff --git a/library/core/src/ptr/mod.rs b/library/core/src/ptr/mod.rs
+index 9220ac5..57971ba 100644
+--- a/library/core/src/ptr/mod.rs
++++ b/library/core/src/ptr/mod.rs
+@@ -3147,3 +3147,37 @@ mod verify {
+     // in `maybe_uninit.rs`. A byte-granular post-read yields a spurious
+     // counterexample for multi-byte types in this Kani version, so left out.
+ }
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_raw_read {
++    use crate::cell::Cell;
++    use crate::kani;
++    use crate::mem::ManuallyDrop;
++
++    struct Tracked<'a> {
++        value: u16,
++        drops: &'a Cell<u8>,
++    }
++
++    impl Drop for Tracked<'_> {
++        fn drop(&mut self) {
++            self.drops.set(self.drops.get() + 1);
++        }
++    }
++
++    #[kani::proof]
++    fn check_ptr_read() {
++        let value: u16 = kani::any();
++        let drops = Cell::new(0);
++        let original = ManuallyDrop::new(Tracked { value, drops: &drops });
++
++        // SAFETY: The pointer comes from a valid aligned reference.
++        // The ManuallyDrop wrapper prevents the source from being dropped a second time.
++        let moved = unsafe { super::read(&*original) };
++        assert_eq!(moved.value, value);
++        assert_eq!(drops.get(), 0);
++        drop(moved);
++        assert_eq!(drops.get(), 1);
++    }
++}

@@ -1,0 +1,32 @@
+diff --git a/library/core/src/ptr/mod.rs b/library/core/src/ptr/mod.rs
+index 9220ac5..bc917f4 100644
+--- a/library/core/src/ptr/mod.rs
++++ b/library/core/src/ptr/mod.rs
+@@ -3147,3 +3147,27 @@ mod verify {
+     // in `maybe_uninit.rs`. A byte-granular post-read yields a spurious
+     // counterexample for multi-byte types in this Kani version, so left out.
+ }
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_volatile_write {
++    use crate::kani;
++
++    #[kani::proof]
++    fn check_ptr_write_volatile() {
++        let original: [u32; 3] = kani::any();
++        let value: u32 = kani::any();
++        let index: usize = kani::any();
++        kani::assume(index < original.len());
++        let mut actual = original;
++
++        // SAFETY: The pointer addresses an aligned element of a live, uniquely borrowed array.
++        unsafe { super::write_volatile(actual.as_mut_ptr().add(index), value) };
++
++        let mut expected = original;
++        expected[index] = value;
++        let observed: usize = kani::any();
++        kani::assume(observed < actual.len());
++        assert_eq!(actual[observed], expected[observed]);
++    }
++}

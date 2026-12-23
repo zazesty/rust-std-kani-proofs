@@ -1,0 +1,44 @@
+diff --git a/library/alloc/src/rcs/rc.rs b/library/alloc/src/rcs/rc.rs
+index 1874441..156172c 100644
+--- a/library/alloc/src/rcs/rc.rs
++++ b/library/alloc/src/rcs/rc.rs
+@@ -4858,3 +4858,39 @@ impl<T: ?Sized + Allocator, A: Allocator> AllocatorNightly for Rc<T, A> {}
+ 
+ #[unstable(feature = "allocator_ext", issue = "163177", implied_by = "allocator_api")]
+ unsafe impl<T: Allocator + ?Sized, A: AllocatorClone> AllocatorClone for Rc<T, A> {}
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_unsized_inner_allocation {
++    use super::{Global, Rc};
++    use core::kani;
++    use core::ptr;
++
++    #[kani::proof]
++    fn check_rc_allocate_for_ptr_in() {
++        let input: [u128; 2] = kani::any();
++        let len: usize = kani::any();
++        kani::assume(len <= input.len());
++        let values = &input[..len];
++
++        // SAFETY: The pointer comes from a live slice with valid metadata and layout.
++        let inner = unsafe { Rc::<[u128]>::allocate_for_ptr_in(values, &Global) };
++        // SAFETY: The allocator returned a live RcInner allocation.
++        let data = unsafe { &raw mut (*inner).value };
++        assert_eq!(data.len(), len);
++
++        // SAFETY: The new buffer is disjoint from values and has the correct layout.
++        // Once its elements are initialized, Rc can take sole ownership.
++        let rc = unsafe {
++            ptr::copy_nonoverlapping(values.as_ptr(), data.cast::<u128>(), len);
++            Rc::from_ptr(inner)
++        };
++        assert_eq!(rc.len(), len);
++        let index: usize = kani::any();
++        if index < len {
++            assert_eq!(rc[index], values[index]);
++        }
++        assert_eq!(Rc::strong_count(&rc), 1);
++        assert_eq!(Rc::weak_count(&rc), 0);
++    }
++}

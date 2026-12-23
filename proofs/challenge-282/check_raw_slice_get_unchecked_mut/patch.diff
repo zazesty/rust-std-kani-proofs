@@ -1,0 +1,40 @@
+diff --git a/library/core/src/ptr/mut_ptr.rs b/library/core/src/ptr/mut_ptr.rs
+index 7660587..8b358fc 100644
+--- a/library/core/src/ptr/mut_ptr.rs
++++ b/library/core/src/ptr/mut_ptr.rs
+@@ -3198,3 +3198,35 @@ mod verify {
+     //     }
+     // }
+ }
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_mutable_raw_slice_index {
++    use crate::kani;
++
++    #[kani::proof]
++    fn check_raw_slice_get_unchecked_mut() {
++        let original: [u32; 4] = kani::any();
++        let mut words = original;
++        let start: usize = kani::any();
++        let last: usize = kani::any();
++        kani::assume(start <= last && last < words.len());
++        let raw: *mut [u32] = &mut words[..];
++        let data = raw.as_mut_ptr();
++
++        // SAFETY: The raw slice comes from the exclusive borrow and the range is in bounds.
++        let result = unsafe { raw.get_unchecked_mut(start..=last) };
++        assert_eq!(result.len(), last - start + 1);
++        assert_eq!(result.as_mut_ptr(), data.wrapping_add(start));
++
++        let replacement: u32 = kani::any();
++        let index: usize = kani::any();
++        kani::assume(index <= last - start);
++        // SAFETY: The raw result denotes the initialized subrange start..=last.
++        unsafe { (&mut *result)[index] = replacement };
++        let observed: usize = kani::any();
++        kani::assume(observed < words.len());
++        let expected = if observed == start + index { replacement } else { original[observed] };
++        assert_eq!(words[observed], expected);
++    }
++}

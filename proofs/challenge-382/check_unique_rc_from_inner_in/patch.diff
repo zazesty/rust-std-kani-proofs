@@ -1,0 +1,36 @@
+diff --git a/library/alloc/src/rcs/rc.rs b/library/alloc/src/rcs/rc.rs
+index 1874441..a5ec1cf 100644
+--- a/library/alloc/src/rcs/rc.rs
++++ b/library/alloc/src/rcs/rc.rs
+@@ -4858,3 +4858,31 @@ impl<T: ?Sized + Allocator, A: Allocator> AllocatorNightly for Rc<T, A> {}
+ 
+ #[unstable(feature = "allocator_ext", issue = "163177", implied_by = "allocator_api")]
+ unsafe impl<T: Allocator + ?Sized, A: AllocatorClone> AllocatorClone for Rc<T, A> {}
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_unique_rc_inner {
++    use super::{Rc, UniqueRc};
++    use core::kani;
++
++    #[kani::proof]
++    fn check_unique_rc_from_inner_in() {
++        let value: u16 = kani::any();
++        let owner = UniqueRc::new(value);
++        let data = UniqueRc::as_ptr(&owner);
++        let weak = UniqueRc::downgrade(&owner);
++        let (inner, allocator) = UniqueRc::into_inner_with_allocator(owner);
++
++        // SAFETY: The live inner pointer and allocator come from the unique owner,
++        // whose ownership is transferred back exactly once.
++        let restored = unsafe { UniqueRc::from_inner_in(inner, allocator) };
++        assert_eq!(UniqueRc::as_ptr(&restored), data);
++        assert_eq!(*restored, value);
++        assert_eq!(UniqueRc::weak_count(&restored), 1);
++        assert!(weak.upgrade().is_none());
++
++        let shared = UniqueRc::into_rc(restored);
++        let upgraded = weak.upgrade().unwrap();
++        assert!(Rc::ptr_eq(&shared, &upgraded));
++    }
++}

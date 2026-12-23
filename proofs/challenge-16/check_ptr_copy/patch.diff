@@ -1,0 +1,35 @@
+diff --git a/library/core/src/ptr/mod.rs b/library/core/src/ptr/mod.rs
+index 9220ac5..c7bd000 100644
+--- a/library/core/src/ptr/mod.rs
++++ b/library/core/src/ptr/mod.rs
+@@ -3147,3 +3147,30 @@ mod verify {
+     // in `maybe_uninit.rs`. A byte-granular post-read yields a spurious
+     // counterexample for multi-byte types in this Kani version, so left out.
+ }
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_overlapping_copy {
++    use crate::kani;
++
++    #[kani::proof]
++    fn check_ptr_copy() {
++        let input: [u8; 4] = kani::any();
++        let mut actual = input;
++        let base = actual.as_mut_ptr();
++
++        let expected = if kani::any() {
++            // SAFETY: Both three-byte ranges are within the same live array.
++            unsafe { super::copy(base, base.add(1), 3) };
++            [input[0], input[0], input[1], input[2]]
++        } else {
++            // SAFETY: The reverse overlapping copy also stays within the same array.
++            unsafe { super::copy(base.add(1), base, 3) };
++            [input[1], input[2], input[3], input[3]]
++        };
++
++        let index: usize = kani::any();
++        kani::assume(index < actual.len());
++        assert_eq!(actual[index], expected[index]);
++    }
++}

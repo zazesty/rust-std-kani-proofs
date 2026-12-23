@@ -1,0 +1,24 @@
+{
+  "verified": true,
+  "harness_name": "rcs::rc::verify_fallible_inner_allocation::check_rc_try_allocate_for_layout",
+  "source_relpath": "library/alloc/src/rcs/rc.rs",
+  "integrity": {
+    "ok": true,
+    "errors": [],
+    "files": [
+      "library/alloc/src/rcs/rc.rs"
+    ],
+    "harnesses": [
+      "check_rc_try_allocate_for_layout"
+    ],
+    "touches_unsafe": true
+  },
+  "kani_seconds": 36.61,
+  "peak_rss_mb": 1602.2,
+  "neg_control_passed": true,
+  "neg_control_seconds": 37.3,
+  "upstream_commit": "d515b96d0bfd704d74569791b340ea0e5ba96176",
+  "kani_commit": "a45968896249b9b7b2547fa73a1550a4822883a5",
+  "error": "",
+  "output_tail": ""
+}

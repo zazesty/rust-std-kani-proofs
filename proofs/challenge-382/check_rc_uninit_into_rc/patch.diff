@@ -1,0 +1,34 @@
+diff --git a/library/alloc/src/rcs/rc.rs b/library/alloc/src/rcs/rc.rs
+index 1874441..01f1329 100644
+--- a/library/alloc/src/rcs/rc.rs
++++ b/library/alloc/src/rcs/rc.rs
+@@ -4858,3 +4858,29 @@ impl<T: ?Sized + Allocator, A: Allocator> AllocatorNightly for Rc<T, A> {}
+ 
+ #[unstable(feature = "allocator_ext", issue = "163177", implied_by = "allocator_api")]
+ unsafe impl<T: Allocator + ?Sized, A: AllocatorClone> AllocatorClone for Rc<T, A> {}
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_rc_uninit_into {
++    use super::{Global, Rc, UniqueRcUninit};
++    use core::kani;
++
++    #[kani::proof]
++    fn check_rc_uninit_into_rc() {
++        let value: u128 = kani::any();
++        let mut storage = UniqueRcUninit::new(&value, Global);
++        let data = storage.data_ptr();
++        // SAFETY: The allocation provides valid writable storage for one u128.
++        unsafe { data.write(value) };
++
++        // SAFETY: The allocated data was fully initialized before conversion.
++        let mut rc = unsafe { storage.into_rc() };
++        assert_eq!(Rc::as_ptr(&rc), data.cast_const());
++        assert_eq!(*rc, value);
++        assert_eq!(Rc::strong_count(&rc), 1);
++        assert_eq!(Rc::weak_count(&rc), 0);
++        let replacement: u128 = kani::any();
++        *Rc::get_mut(&mut rc).unwrap() = replacement;
++        assert_eq!(*rc, replacement);
++    }
++}

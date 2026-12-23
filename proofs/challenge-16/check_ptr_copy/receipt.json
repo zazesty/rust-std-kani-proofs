@@ -1,0 +1,24 @@
+{
+  "verified": true,
+  "harness_name": "ptr::verify_overlapping_copy::check_ptr_copy",
+  "source_relpath": "library/core/src/ptr/mod.rs",
+  "integrity": {
+    "ok": true,
+    "errors": [],
+    "files": [
+      "library/core/src/ptr/mod.rs"
+    ],
+    "harnesses": [
+      "check_ptr_copy"
+    ],
+    "touches_unsafe": true
+  },
+  "kani_seconds": 35.06,
+  "peak_rss_mb": 1602.9,
+  "neg_control_passed": true,
+  "neg_control_seconds": 35.45,
+  "upstream_commit": "d515b96d0bfd704d74569791b340ea0e5ba96176",
+  "kani_commit": "a45968896249b9b7b2547fa73a1550a4822883a5",
+  "error": "",
+  "output_tail": ""
+}

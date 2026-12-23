@@ -1,0 +1,43 @@
+diff --git a/library/core/src/ptr/mut_ptr.rs b/library/core/src/ptr/mut_ptr.rs
+index 7660587..e28ee46 100644
+--- a/library/core/src/ptr/mut_ptr.rs
++++ b/library/core/src/ptr/mut_ptr.rs
+@@ -3198,3 +3198,38 @@ mod verify {
+     //     }
+     // }
+ }
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_mutable_uninit_slice {
++    use crate::kani;
++    use crate::mem::MaybeUninit;
++    use crate::ptr;
++
++    #[kani::proof]
++    fn check_raw_slice_as_uninit_slice_mut() {
++        let before: u16 = kani::any();
++        let replacement: u16 = kani::any();
++        let mut storage = [MaybeUninit::new(before), MaybeUninit::uninit()];
++        let len = storage.len();
++        let null: bool = kani::any();
++        let data = if null { ptr::null_mut() } else { storage.as_mut_ptr().cast::<u16>() };
++        let raw = ptr::slice_from_raw_parts_mut(data, len);
++
++        // SAFETY: The data pointer is either null or identifies the whole exclusively
++        // borrowed buffer; its elements are allowed to be uninitialized.
++        let view = unsafe { raw.as_uninit_slice_mut() };
++        if null {
++            assert!(view.is_none());
++        } else {
++            let view = view.unwrap();
++            assert_eq!(view.len(), 2);
++            assert_eq!(view.as_mut_ptr().cast::<u16>(), data);
++            view[1].write(replacement);
++            // SAFETY: Slot 1 was initialized by the write above.
++            assert_eq!(unsafe { storage[1].assume_init() }, replacement);
++        }
++        // SAFETY: Slot 0 was initialized when the buffer was constructed.
++        assert_eq!(unsafe { storage[0].assume_init() }, before);
++    }
++}

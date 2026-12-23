@@ -1,0 +1,42 @@
+diff --git a/library/core/src/ptr/const_ptr.rs b/library/core/src/ptr/const_ptr.rs
+index fcad677..a938ac1 100644
+--- a/library/core/src/ptr/const_ptr.rs
++++ b/library/core/src/ptr/const_ptr.rs
+@@ -2796,3 +2796,37 @@ mod verify {
+     //     }
+     // }
+ }
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_shared_uninit_slice {
++    use crate::kani;
++    use crate::mem::MaybeUninit;
++    use crate::ptr;
++
++    #[kani::proof]
++    fn check_raw_slice_as_uninit_slice() {
++        let value: u128 = kani::any();
++        let storage = [MaybeUninit::new(value), MaybeUninit::uninit()];
++        let len: usize = kani::any();
++        kani::assume(len <= storage.len());
++        let null: bool = kani::any();
++        let data = if null { ptr::null() } else { storage.as_ptr().cast::<u128>() };
++        let raw = ptr::slice_from_raw_parts(data, len);
++
++        // SAFETY: A non-null pointer describes storage for len MaybeUninit values.
++        // The buffer remains live and is never mutated during the shared borrow.
++        let view = unsafe { raw.as_uninit_slice() };
++        if null {
++            assert!(view.is_none());
++        } else {
++            let view = view.unwrap();
++            assert_eq!(view.len(), len);
++            assert_eq!(view.as_ptr().cast::<u128>(), data);
++            if let Some(first) = view.first() {
++                // SAFETY: The first slot was initialized at construction.
++                assert_eq!(unsafe { first.assume_init_ref() }, &value);
++            }
++        }
++    }
++}

@@ -1,0 +1,47 @@
+diff --git a/library/core/src/str/traits.rs b/library/core/src/str/traits.rs
+index 480e4a1..a7c751e 100644
+--- a/library/core/src/str/traits.rs
++++ b/library/core/src/str/traits.rs
+@@ -930,3 +930,42 @@ impl FromStr for bool {
+         }
+     }
+ }
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_mutable_raw_inclusive_index {
++    use crate::kani;
++    use crate::slice::SliceIndex;
++
++    #[kani::proof]
++    #[kani::unwind(7)]
++    fn check_str_range_inclusive_get_unchecked_mut() {
++        let original = [b'A', 0xc3, 0xa9, kani::any::<u8>() & 0x7f];
++        let mut bytes = original;
++        let end: usize = kani::any();
++        kani::assume(end < bytes.len() && end != 1);
++        let end_exclusive = end + 1;
++        let (range, expected_start) = if kani::any() {
++            let mut range = end..=end;
++            assert_eq!(range.next(), Some(end));
++            (range, end_exclusive)
++        } else {
++            let start: usize = kani::any();
++            kani::assume(start <= end && start != 2);
++            (start..=end, start)
++        };
++        // SAFETY: The middle two bytes encode é, and the remaining bytes are ASCII.
++        let text = unsafe { crate::str::from_utf8_unchecked_mut(&mut bytes) };
++
++        // SAFETY: Both possible ranges describe in-bounds UTF-8 in the exclusive borrow.
++        let actual = unsafe { &mut *SliceIndex::get_unchecked_mut(range, text) };
++        assert_eq!(actual.as_bytes(), &original[expected_start..end_exclusive]);
++        actual.make_ascii_lowercase();
++
++        let mut expected = original;
++        for byte in &mut expected[expected_start..end_exclusive] {
++            *byte = byte.to_ascii_lowercase();
++        }
++        assert_eq!(bytes, expected);
++    }
++}

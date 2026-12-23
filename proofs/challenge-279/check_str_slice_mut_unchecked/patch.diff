@@ -1,0 +1,40 @@
+diff --git a/library/core/src/str/mod.rs b/library/core/src/str/mod.rs
+index 01c9346..cbb875e 100644
+--- a/library/core/src/str/mod.rs
++++ b/library/core/src/str/mod.rs
+@@ -3375,3 +3375,35 @@ impl_fn_for_zst! {
+ // This is required to make `impl From<&str> for Box<dyn Error>` and `impl<E> From<E> for Box<dyn Error>` not overlap.
+ #[stable(feature = "error_in_core_neg_impl", since = "1.65.0")]
+ impl !crate::error::Error for &str {}
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_legacy_slice_mut {
++    use crate::kani;
++
++    #[kani::proof]
++    #[kani::unwind(7)]
++    #[allow(deprecated)]
++    fn check_str_slice_mut_unchecked() {
++        let ascii = kani::any::<u8>() & 0x7f;
++        let original = [ascii, 0xc3, 0xa9, b'z'];
++        let mut bytes = original;
++        let start: usize = kani::any();
++        let end: usize = kani::any();
++        kani::assume(start <= end && end <= bytes.len());
++        kani::assume(start != 2 && end != 2);
++        // SAFETY: The middle bytes encode é, and the other bytes are ASCII.
++        let text = unsafe { crate::str::from_utf8_unchecked_mut(&mut bytes) };
++
++        // SAFETY: The only non-boundary in this UTF-8 buffer is byte index 2.
++        let actual = unsafe { text.slice_mut_unchecked(start, end) };
++        assert_eq!(actual.as_bytes(), &original[start..end]);
++        actual.make_ascii_uppercase();
++
++        let mut expected = original;
++        for byte in &mut expected[start..end] {
++            *byte = byte.to_ascii_uppercase();
++        }
++        assert_eq!(bytes, expected);
++    }
++}

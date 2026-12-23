@@ -1,0 +1,36 @@
+diff --git a/library/alloc/src/rcs/rc.rs b/library/alloc/src/rcs/rc.rs
+index 1874441..42e4b6e 100644
+--- a/library/alloc/src/rcs/rc.rs
++++ b/library/alloc/src/rcs/rc.rs
+@@ -4858,3 +4858,31 @@ impl<T: ?Sized + Allocator, A: Allocator> AllocatorNightly for Rc<T, A> {}
+ 
+ #[unstable(feature = "allocator_ext", issue = "163177", implied_by = "allocator_api")]
+ unsafe impl<T: Allocator + ?Sized, A: AllocatorClone> AllocatorClone for Rc<T, A> {}
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_raw_strong_count {
++    use super::Rc;
++    use core::kani;
++
++    #[kani::proof]
++    fn check_rc_strong_count_from_raw() {
++        let values: [u128; 2] = kani::any();
++        let rc: Rc<[u128]> = Rc::new(values);
++        let weak = Rc::downgrade(&rc);
++        let clone = Rc::clone(&rc);
++        let ptr = Rc::as_ptr(&rc);
++
++        // SAFETY: The original owner remains live and the pointer carries its slice metadata.
++        assert_eq!(unsafe { Rc::strong_count_from_raw(ptr) }, 2);
++        assert_eq!(Rc::strong_count(&rc), 2);
++        drop(clone);
++
++        // SAFETY: The original owner and its allocation are still live.
++        assert_eq!(unsafe { Rc::strong_count_from_raw(ptr) }, 1);
++        assert_eq!(Rc::strong_count(&rc), 1);
++        assert_eq!(&*rc, &values);
++        assert_eq!(Rc::weak_count(&rc), 1);
++        drop(weak);
++    }
++}

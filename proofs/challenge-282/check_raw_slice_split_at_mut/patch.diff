@@ -1,0 +1,37 @@
+diff --git a/library/core/src/ptr/mut_ptr.rs b/library/core/src/ptr/mut_ptr.rs
+index 7660587..26d5118 100644
+--- a/library/core/src/ptr/mut_ptr.rs
++++ b/library/core/src/ptr/mut_ptr.rs
+@@ -3198,3 +3198,32 @@ mod verify {
+     //     }
+     // }
+ }
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_checked_raw_slice_split {
++    use crate::kani;
++    use crate::ptr;
++
++    #[derive(Clone, Copy)]
++    #[repr(align(8))]
++    struct AlignedUnit;
++
++    #[kani::proof]
++    fn check_raw_slice_split_at_mut() {
++        let mut storage = [AlignedUnit; 4];
++        let len: usize = kani::any();
++        let mid: usize = kani::any();
++        kani::assume(len <= storage.len() && mid <= len);
++        let data = storage.as_mut_ptr();
++        let raw = ptr::slice_from_raw_parts_mut(data, len);
++
++        // SAFETY: The slice metadata describes the live aligned backing array
++        // and mid is a valid split index.
++        let (left, right) = unsafe { raw.split_at_mut(mid) };
++        assert_eq!(left.as_mut_ptr(), data);
++        assert_eq!(right.as_mut_ptr(), data);
++        assert_eq!(left.len(), mid);
++        assert_eq!(right.len(), len - mid);
++    }
++}

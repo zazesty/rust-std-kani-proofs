@@ -1,0 +1,34 @@
+diff --git a/library/core/src/ptr/mod.rs b/library/core/src/ptr/mod.rs
+index 9220ac5..26c350f 100644
+--- a/library/core/src/ptr/mod.rs
++++ b/library/core/src/ptr/mod.rs
+@@ -3147,3 +3147,29 @@ mod verify {
+     // in `maybe_uninit.rs`. A byte-granular post-read yields a spurious
+     // counterexample for multi-byte types in this Kani version, so left out.
+ }
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_unaligned_write {
++    use crate::kani;
++
++    #[repr(align(4))]
++    struct Buffer([u8; 6]);
++
++    #[kani::proof]
++    fn check_ptr_write_unaligned() {
++        let before: [u8; 6] = kani::any();
++        let value: u32 = kani::any();
++        let offset: usize = kani::any();
++        kani::assume(offset <= 2);
++        let mut buffer = Buffer(before);
++        let ptr = buffer.0.as_mut_ptr().wrapping_add(offset).cast::<u32>();
++
++        // SAFETY: The uniquely borrowed buffer has four writable bytes at this offset.
++        unsafe { super::write_unaligned(ptr, value) };
++
++        let mut expected = before;
++        expected[offset..offset + 4].copy_from_slice(&value.to_ne_bytes());
++        assert_eq!(buffer.0, expected);
++    }
++}

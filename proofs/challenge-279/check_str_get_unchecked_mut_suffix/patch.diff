@@ -1,0 +1,37 @@
+diff --git a/library/core/src/str/mod.rs b/library/core/src/str/mod.rs
+index 01c9346..9e92bb1 100644
+--- a/library/core/src/str/mod.rs
++++ b/library/core/src/str/mod.rs
+@@ -3375,3 +3375,32 @@ impl_fn_for_zst! {
+ // This is required to make `impl From<&str> for Box<dyn Error>` and `impl<E> From<E> for Box<dyn Error>` not overlap.
+ #[stable(feature = "error_in_core_neg_impl", since = "1.65.0")]
+ impl !crate::error::Error for &str {}
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_mutable_suffix_index {
++    use crate::kani;
++
++    #[kani::proof]
++    #[kani::unwind(7)]
++    fn check_str_get_unchecked_mut_suffix() {
++        let ascii = kani::any::<u8>() & 0x7f;
++        let original = [ascii, 0xc3, 0xa9, b'Z'];
++        let mut bytes = original;
++        let start: usize = kani::any();
++        kani::assume(start <= bytes.len() && start != 2);
++        // SAFETY: The middle bytes encode é, and the other bytes are ASCII.
++        let text = unsafe { crate::str::from_utf8_unchecked_mut(&mut bytes) };
++
++        // SAFETY: The suffix starts in bounds on a UTF-8 boundary.
++        let actual = unsafe { text.get_unchecked_mut(start..) };
++        assert_eq!(actual.as_bytes(), &original[start..]);
++        actual.make_ascii_lowercase();
++
++        let mut expected = original;
++        for byte in &mut expected[start..] {
++            *byte = byte.to_ascii_lowercase();
++        }
++        assert_eq!(bytes, expected);
++    }
++}

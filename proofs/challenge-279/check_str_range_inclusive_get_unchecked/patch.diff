@@ -1,0 +1,40 @@
+diff --git a/library/core/src/str/traits.rs b/library/core/src/str/traits.rs
+index 480e4a1..a472ebf 100644
+--- a/library/core/src/str/traits.rs
++++ b/library/core/src/str/traits.rs
+@@ -930,3 +930,35 @@ impl FromStr for bool {
+         }
+     }
+ }
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_raw_inclusive_index {
++    use crate::kani;
++    use crate::slice::SliceIndex;
++
++    #[kani::proof]
++    #[kani::unwind(7)]
++    fn check_str_range_inclusive_get_unchecked() {
++        let bytes = [kani::any::<u8>() & 0x7f, 0xc3, 0xa9, b'Z'];
++        // SAFETY: The middle two bytes encode é, and the remaining bytes are ASCII.
++        let text = unsafe { crate::str::from_utf8_unchecked(&bytes) };
++        let end: usize = kani::any();
++        kani::assume(end < bytes.len() && end != 1);
++        let end_exclusive = end + 1;
++        let (range, expected_start) = if kani::any() {
++            let mut range = end..=end;
++            assert_eq!(range.next(), Some(end));
++            (range, end_exclusive)
++        } else {
++            let start: usize = kani::any();
++            kani::assume(start <= end && start != 2);
++            (start..=end, start)
++        };
++
++        // SAFETY: The ordinary range and the exhausted empty range both have valid boundaries.
++        let actual = unsafe { &*SliceIndex::get_unchecked(range, text) };
++        assert_eq!(actual.as_bytes(), &bytes[expected_start..end_exclusive]);
++        assert_eq!(actual.as_ptr(), bytes.as_ptr().wrapping_add(expected_start));
++    }
++}

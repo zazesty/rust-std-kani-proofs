@@ -1,0 +1,33 @@
+diff --git a/library/alloc/src/rcs/rc.rs b/library/alloc/src/rcs/rc.rs
+index 1874441..1afd07a 100644
+--- a/library/alloc/src/rcs/rc.rs
++++ b/library/alloc/src/rcs/rc.rs
+@@ -4858,3 +4858,28 @@ impl<T: ?Sized + Allocator, A: Allocator> AllocatorNightly for Rc<T, A> {}
+ 
+ #[unstable(feature = "allocator_ext", issue = "163177", implied_by = "allocator_api")]
+ unsafe impl<T: Allocator + ?Sized, A: AllocatorClone> AllocatorClone for Rc<T, A> {}
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_unique_rc_init {
++    use super::UniqueRc;
++    use core::kani;
++    use core::mem::MaybeUninit;
++
++    #[kani::proof]
++    fn check_unique_rc_assume_init() {
++        let value: u128 = kani::any();
++        let mut uninitialized = UniqueRc::new(MaybeUninit::<u128>::uninit());
++        let ptr = UniqueRc::as_ptr(&uninitialized).cast::<u128>();
++        (*uninitialized).write(value);
++
++        // SAFETY: The entire value was initialized through the unique owner.
++        let mut initialized = unsafe { uninitialized.assume_init() };
++        assert_eq!(UniqueRc::as_ptr(&initialized), ptr);
++        assert_eq!(*initialized, value);
++        let replacement: u128 = kani::any();
++        *initialized = replacement;
++        let rc = UniqueRc::into_rc(initialized);
++        assert_eq!(*rc, replacement);
++    }
++}

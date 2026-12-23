@@ -1,0 +1,57 @@
+diff --git a/library/alloc/src/rcs/rc.rs b/library/alloc/src/rcs/rc.rs
+index 1874441..e4c9072 100644
+--- a/library/alloc/src/rcs/rc.rs
++++ b/library/alloc/src/rcs/rc.rs
+@@ -4858,3 +4858,52 @@ impl<T: ?Sized + Allocator, A: Allocator> AllocatorNightly for Rc<T, A> {}
+ 
+ #[unstable(feature = "allocator_ext", issue = "163177", implied_by = "allocator_api")]
+ unsafe impl<T: Allocator + ?Sized, A: AllocatorClone> AllocatorClone for Rc<T, A> {}
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_fallible_inner_allocation {
++    use super::{Rc, RcInner};
++    use crate::alloc::{AllocError, Allocator, Global, Layout};
++    use core::cell::Cell;
++    use core::kani;
++
++    #[kani::proof]
++    fn check_rc_try_allocate_for_layout() {
++        let fail: bool = kani::any();
++        let value: u128 = kani::any();
++        let metadata_calls = Cell::new(0);
++
++        // SAFETY: Global provides storage for the requested RcInner layout. The cast
++        // retains that allocation and provides the correct pointer type for its header.
++        let result = unsafe {
++            Rc::<u128>::try_allocate_for_layout(
++                Layout::new::<u128>(),
++                |layout| {
++                    assert_eq!(layout, Layout::new::<RcInner<u128>>());
++                    if fail { Err(AllocError) } else { Global.allocate(layout) }
++                },
++                |memory| {
++                    metadata_calls.set(metadata_calls.get() + 1);
++                    memory.cast::<RcInner<u128>>()
++                },
++            )
++        };
++
++        if fail {
++            assert!(result.is_err());
++            assert_eq!(metadata_calls.get(), 0);
++        } else {
++            let inner = result.unwrap();
++            assert_eq!(metadata_calls.get(), 1);
++            // SAFETY: Header initialization succeeded. Initialize the payload before
++            // transferring this allocation into the sole Rc owner.
++            let rc = unsafe {
++                (&raw mut (*inner).value).write(value);
++                Rc::from_ptr(inner)
++            };
++            assert_eq!(Rc::strong_count(&rc), 1);
++            assert_eq!(Rc::weak_count(&rc), 0);
++            assert_eq!(*rc, value);
++        }
++    }
++}

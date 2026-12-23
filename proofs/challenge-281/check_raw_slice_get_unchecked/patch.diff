@@ -1,0 +1,32 @@
+diff --git a/library/core/src/ptr/const_ptr.rs b/library/core/src/ptr/const_ptr.rs
+index fcad677..70b1334 100644
+--- a/library/core/src/ptr/const_ptr.rs
++++ b/library/core/src/ptr/const_ptr.rs
+@@ -2796,3 +2796,27 @@ mod verify {
+     //     }
+     // }
+ }
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_raw_slice_index {
++    use crate::kani;
++    use crate::ptr;
++
++    #[kani::proof]
++    fn check_raw_slice_get_unchecked() {
++        let words: [u16; 4] = kani::any();
++        let offset: usize = kani::any();
++        let len: usize = kani::any();
++        let index: usize = kani::any();
++        kani::assume(offset < words.len() && len <= words.len() - offset && index < len);
++        let base = words.as_ptr();
++        let raw = ptr::slice_from_raw_parts(base.wrapping_add(offset), len);
++
++        // SAFETY: The raw slice is inside the live array and the element index is in bounds.
++        let element = unsafe { raw.get_unchecked(index) };
++        assert_eq!(element, base.wrapping_add(offset + index));
++        // SAFETY: The returned pointer identifies the initialized word at offset + index.
++        assert_eq!(unsafe { *element }, words[offset + index]);
++    }
++}

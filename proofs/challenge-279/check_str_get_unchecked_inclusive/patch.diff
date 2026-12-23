@@ -1,0 +1,32 @@
+diff --git a/library/core/src/str/mod.rs b/library/core/src/str/mod.rs
+index 01c9346..6a8f45c 100644
+--- a/library/core/src/str/mod.rs
++++ b/library/core/src/str/mod.rs
+@@ -3375,3 +3375,27 @@ impl_fn_for_zst! {
+ // This is required to make `impl From<&str> for Box<dyn Error>` and `impl<E> From<E> for Box<dyn Error>` not overlap.
+ #[stable(feature = "error_in_core_neg_impl", since = "1.65.0")]
+ impl !crate::error::Error for &str {}
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_inclusive_index {
++    use crate::kani;
++
++    #[kani::proof]
++    #[kani::unwind(7)]
++    fn check_str_get_unchecked_inclusive() {
++        let ascii = kani::any::<u8>() & 0x7f;
++        let bytes = [b'A', 0xc3, 0xa9, ascii];
++        // SAFETY: Both endpoints are ASCII and the middle two bytes encode é.
++        let text = unsafe { crate::str::from_utf8_unchecked(&bytes) };
++        let start: usize = kani::any();
++        let end: usize = kani::any();
++        kani::assume(start <= end && end < bytes.len());
++        kani::assume(start != 2 && end != 1);
++
++        // SAFETY: The inclusive range is in bounds with boundaries at start and end + 1.
++        let actual = unsafe { text.get_unchecked(start..=end) };
++        assert_eq!(actual.as_bytes(), &bytes[start..end + 1]);
++        assert_eq!(actual.as_ptr(), bytes.as_ptr().wrapping_add(start));
++    }
++}

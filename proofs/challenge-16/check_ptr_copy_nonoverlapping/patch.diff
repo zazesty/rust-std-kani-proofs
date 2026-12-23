@@ -1,0 +1,38 @@
+diff --git a/library/core/src/ptr/mod.rs b/library/core/src/ptr/mod.rs
+index 9220ac5..d9fa832 100644
+--- a/library/core/src/ptr/mod.rs
++++ b/library/core/src/ptr/mod.rs
+@@ -3147,3 +3147,33 @@ mod verify {
+     // in `maybe_uninit.rs`. A byte-granular post-read yields a spurious
+     // counterexample for multi-byte types in this Kani version, so left out.
+ }
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_disjoint_copy {
++    use crate::kani;
++
++    #[kani::proof]
++    fn check_ptr_copy_nonoverlapping() {
++        let source_before: [u8; 4] = kani::any();
++        let source = source_before;
++        let before: [u8; 4] = kani::any();
++        let mut actual = before;
++        let src = source.as_ptr();
++        let dst = actual.as_mut_ptr();
++        let expected = if kani::any() {
++            // SAFETY: The ranges are disjoint and each has two accessible bytes.
++            unsafe { super::copy_nonoverlapping(src, dst.add(1), 2) };
++            [before[0], source_before[0], source_before[1], before[3]]
++        } else {
++            // SAFETY: The source's final two bytes and destination's first two are disjoint.
++            unsafe { super::copy_nonoverlapping(src.add(2), dst, 2) };
++            [source_before[2], source_before[3], before[2], before[3]]
++        };
++
++        let index: usize = kani::any();
++        kani::assume(index < actual.len());
++        assert_eq!(actual[index], expected[index]);
++        assert_eq!(source[index], source_before[index]);
++    }
++}

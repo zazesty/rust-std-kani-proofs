@@ -1,0 +1,56 @@
+diff --git a/library/core/src/ptr/mut_ptr.rs b/library/core/src/ptr/mut_ptr.rs
+index 7660587..db6b6ed 100644
+--- a/library/core/src/ptr/mut_ptr.rs
++++ b/library/core/src/ptr/mut_ptr.rs
+@@ -3198,3 +3198,51 @@ mod verify {
+     //     }
+     // }
+ }
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_raw_slice_split {
++    use crate::kani;
++    use crate::ptr;
++
++    #[kani::proof]
++    fn check_raw_slice_split_at_mut_unchecked() {
++        let before: [u32; 4] = kani::any();
++        let mut actual = before;
++        let start: usize = kani::any();
++        let mid: usize = kani::any();
++        let end: usize = kani::any();
++        kani::assume(start <= mid && mid <= end && end <= actual.len());
++        let data = actual.as_mut_ptr();
++        let raw = ptr::slice_from_raw_parts_mut(data.wrapping_add(start), end - start);
++
++        // SAFETY: The raw slice spans one live allocation, and the split is in bounds.
++        let (left, right) = unsafe { raw.split_at_mut_unchecked(mid - start) };
++        assert_eq!(left.len(), mid - start);
++        assert_eq!(right.len(), end - mid);
++        assert_eq!(left.as_mut_ptr(), data.wrapping_add(start));
++        assert_eq!(right.as_mut_ptr(), data.wrapping_add(mid));
++
++        // SAFETY: The split slices denote disjoint initialized portions of the array.
++        let (left, right) = unsafe { (&mut *left, &mut *right) };
++        let index: usize = kani::any();
++        if index < left.len() {
++            assert_eq!(left[index], before[start + index]);
++        }
++        if index < right.len() {
++            assert_eq!(right[index], before[mid + index]);
++        }
++        let mut expected = before;
++        if let Some(value) = left.first_mut() {
++            *value = !*value;
++            expected[start] = !expected[start];
++        }
++        if let Some(value) = right.first_mut() {
++            *value = !*value;
++            expected[mid] = !expected[mid];
++        }
++        if index < actual.len() {
++            assert_eq!(actual[index], expected[index]);
++        }
++    }
++}

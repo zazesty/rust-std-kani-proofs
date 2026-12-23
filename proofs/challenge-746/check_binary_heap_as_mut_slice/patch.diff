@@ -1,0 +1,35 @@
+diff --git a/library/alloc/src/collections/binary_heap/mod.rs b/library/alloc/src/collections/binary_heap/mod.rs
+index 2c69b40..02065ba 100644
+--- a/library/alloc/src/collections/binary_heap/mod.rs
++++ b/library/alloc/src/collections/binary_heap/mod.rs
+@@ -2085,3 +2085,30 @@ impl<'a, T: 'a + Ord + Copy, A: Allocator> Extend<&'a T> for BinaryHeap<T, A> {
+         self.reserve(additional);
+     }
+ }
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_heap_mut_slice {
++    use super::BinaryHeap;
++    use core::kani;
++
++    #[kani::proof]
++    fn check_binary_heap_as_mut_slice() {
++        let root: u8 = kani::any();
++        let leaf: u8 = kani::any();
++        let increment: u8 = kani::any();
++        kani::assume(root >= leaf);
++        let mut heap = BinaryHeap { data: crate::vec![root, leaf] };
++
++        // SAFETY: The same monotone transformation on both elements preserves heap order.
++        let slice = unsafe { heap.as_mut_slice() };
++        assert_eq!(slice.len(), 2);
++        assert_eq!(slice[0], root);
++        assert_eq!(slice[1], leaf);
++        slice[0] = root.saturating_add(increment);
++        slice[1] = leaf.saturating_add(increment);
++
++        assert_eq!(heap.as_slice(), &[root.saturating_add(increment), leaf.saturating_add(increment)]);
++        assert!(heap.as_slice()[0] >= heap.as_slice()[1]);
++    }
++}
