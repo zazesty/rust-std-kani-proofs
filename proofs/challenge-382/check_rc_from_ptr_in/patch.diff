@@ -1,0 +1,33 @@
+diff --git a/library/alloc/src/rcs/rc.rs b/library/alloc/src/rcs/rc.rs
+index 1874441..81e85ec 100644
+--- a/library/alloc/src/rcs/rc.rs
++++ b/library/alloc/src/rcs/rc.rs
+@@ -4858,3 +4858,28 @@ impl<T: ?Sized + Allocator, A: Allocator> AllocatorNightly for Rc<T, A> {}
+ 
+ #[unstable(feature = "allocator_ext", issue = "163177", implied_by = "allocator_api")]
+ unsafe impl<T: Allocator + ?Sized, A: AllocatorClone> AllocatorClone for Rc<T, A> {}
++
++#[cfg(kani)]
++mod verify_fv_rc_from_ptr_in {
++    use core::kani;
++    use super::Rc;
++
++    #[kani::proof]
++    #[kani::unwind(8)]
++    fn check_rc_from_ptr_in() {
++        let value: [u16; 3] = kani::any();
++        let original: Rc<[u16]> = Rc::new(value);
++        let weak = Rc::downgrade(&original);
++        let data = Rc::as_ptr(&original);
++        let (inner, allocator) = Rc::into_inner_with_allocator(original);
++
++        // SAFETY: The pointer and allocator are the parts of the transferred strong reference.
++        let restored = unsafe { Rc::from_ptr_in(inner.as_ptr(), allocator) };
++        assert!(core::ptr::eq(Rc::as_ptr(&restored), data));
++        assert_eq!(&*restored, &value);
++        assert_eq!(Rc::strong_count(&restored), 1);
++        assert_eq!(Rc::weak_count(&restored), 1);
++        drop(restored);
++        assert!(weak.upgrade().is_none());
++    }
++}

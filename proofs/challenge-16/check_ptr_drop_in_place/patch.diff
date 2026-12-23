@@ -1,0 +1,39 @@
+diff --git a/library/core/src/ptr/mod.rs b/library/core/src/ptr/mod.rs
+index 9220ac5..3d95990 100644
+--- a/library/core/src/ptr/mod.rs
++++ b/library/core/src/ptr/mod.rs
+@@ -3147,3 +3147,34 @@ mod verify {
+     // in `maybe_uninit.rs`. A byte-granular post-read yields a spurious
+     // counterexample for multi-byte types in this Kani version, so left out.
+ }
++
++#[cfg(kani)]
++mod verify_fv_ptr_drop_in_place {
++    use crate::cell::Cell;
++    use crate::kani;
++    use crate::mem::ManuallyDrop;
++    use super::drop_in_place;
++
++    #[kani::proof]
++    fn check_ptr_drop_in_place() {
++        struct RecordDrop<'a> {
++            observed: &'a Cell<Option<u16>>,
++            payload: u16,
++        }
++
++        impl Drop for RecordDrop<'_> {
++            fn drop(&mut self) {
++                assert!(self.observed.replace(Some(self.payload)).is_none());
++            }
++        }
++
++        let payload: u16 = kani::any();
++        let observed = Cell::new(None);
++        let mut value = ManuallyDrop::new(RecordDrop { observed: &observed, payload });
++        let raw = &mut *value as *mut RecordDrop<'_>;
++
++        // SAFETY: raw points to the live value. ManuallyDrop suppresses its automatic destructor.
++        unsafe { drop_in_place(raw) };
++        assert_eq!(observed.get(), Some(payload));
++    }
++}

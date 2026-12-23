@@ -1,0 +1,29 @@
+diff --git a/library/core/src/iter/range.rs b/library/core/src/iter/range.rs
+index 5cd9161..7437cdc 100644
+--- a/library/core/src/iter/range.rs
++++ b/library/core/src/iter/range.rs
+@@ -1705,3 +1705,24 @@ unsafe impl<A: TrustedStep> TrustedLen for ops::RangeInclusive<A> {}
+ 
+ #[stable(feature = "fused", since = "1.26.0")]
+ impl<A: Step> FusedIterator for ops::RangeInclusive<A> {}
++
++#[cfg(kani)]
++mod verify_fv_ipv6_step_forward_unchecked {
++    use crate::kani;
++    use super::Step;
++    use super::Ipv6Addr;
++
++    #[kani::proof]
++    fn check_ipv6_step_forward_unchecked() {
++        let bits: u128 = kani::any();
++        let count: usize = kani::any();
++        let expected = bits.checked_add(count as u128);
++        kani::assume(expected.is_some());
++        let expected = expected.unwrap();
++        let start = Ipv6Addr::from_bits(bits);
++
++        // SAFETY: The mathematical result is within the domain of this Step implementation.
++        let result = unsafe { <Ipv6Addr as Step>::forward_unchecked(start, count) };
++        assert_eq!(result.to_bits(), expected);
++    }
++}

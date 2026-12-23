@@ -1,0 +1,53 @@
+diff --git a/library/alloc/src/rcs/arc.rs b/library/alloc/src/rcs/arc.rs
+index b76001e..3441bc9 100644
+--- a/library/alloc/src/rcs/arc.rs
++++ b/library/alloc/src/rcs/arc.rs
+@@ -5217,3 +5217,48 @@ impl<T: ?Sized + Allocator, A: Allocator> AllocatorNightly for Arc<T, A> {}
+ 
+ #[unstable(feature = "allocator_ext", issue = "163177", implied_by = "allocator_api")]
+ unsafe impl<T: Allocator + ?Sized, A: AllocatorClone> AllocatorClone for Arc<T, A> {}
++
++#[cfg(kani)]
++mod verify_fv_arc_try_allocate_for_layout {
++
++    use core::kani;
++    use super::{AllocError, Allocator, Arc, ArcInner, Global, Layout};
++
++    #[kani::proof]
++    #[kani::unwind(9)]
++    fn check_arc_try_allocate_for_layout() {
++        let fail: bool = kani::any();
++        let input: u64 = kani::any();
++        let mut allocation_failed = false;
++        let mut shaped_pointer = false;
++        // SAFETY: On success Global provides the requested layout. The converter
++        // preserves the base address and supplies the required ArcInner type.
++        let allocation = unsafe {
++            Arc::<u64>::try_allocate_for_layout(
++                Layout::new::<u64>(),
++                |layout| {
++                    let result = if fail { Err(AllocError) } else { Global.allocate(layout) };
++                    allocation_failed = result.is_err();
++                    result
++                },
++                |ptr| {
++                    shaped_pointer = true;
++                    ptr.cast::<ArcInner<u64>>()
++                },
++            )
++        };
++        assert_eq!(allocation.is_err(), allocation_failed);
++        assert_eq!(shaped_pointer, !allocation_failed);
++        if let Ok(ptr) = allocation {
++            // SAFETY: The allocator initialized the Arc header and owns space for data.
++            // Initialize that field before transferring ownership to Arc.
++            let value = unsafe {
++                (&raw mut (*ptr).data).write(input);
++                Arc::from_ptr(ptr)
++            };
++            assert_eq!(*value, input);
++            assert_eq!(Arc::strong_count(&value), 1);
++            assert_eq!(Arc::weak_count(&value), 0);
++        }
++    }
++}

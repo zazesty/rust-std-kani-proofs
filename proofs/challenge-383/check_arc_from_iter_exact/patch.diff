@@ -1,0 +1,29 @@
+diff --git a/library/alloc/src/rcs/arc.rs b/library/alloc/src/rcs/arc.rs
+index b76001e..422a694 100644
+--- a/library/alloc/src/rcs/arc.rs
++++ b/library/alloc/src/rcs/arc.rs
+@@ -5217,3 +5217,24 @@ impl<T: ?Sized + Allocator, A: Allocator> AllocatorNightly for Arc<T, A> {}
+ 
+ #[unstable(feature = "allocator_ext", issue = "163177", implied_by = "allocator_api")]
+ unsafe impl<T: Allocator + ?Sized, A: AllocatorClone> AllocatorClone for Arc<T, A> {}
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_fv_arc_from_iter_exact {
++    use core::kani;
++    use super::Arc;
++
++    #[kani::proof]
++    #[kani::unwind(9)]
++    fn check_arc_from_iter_exact() {
++        let input: [u16; 4] = kani::any();
++        let len: usize = kani::any_where(|len| *len <= input.len());
++        let source = &input[..len];
++
++        // SAFETY: The slice iterator yields exactly len elements.
++        let result = unsafe { Arc::<[u16]>::from_iter_exact(source.iter().copied(), len) };
++        assert_eq!(&*result, source);
++        assert_eq!(Arc::strong_count(&result), 1);
++        assert_eq!(Arc::weak_count(&result), 0);
++    }
++}

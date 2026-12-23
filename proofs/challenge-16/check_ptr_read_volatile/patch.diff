@@ -1,0 +1,25 @@
+diff --git a/library/core/src/ptr/mod.rs b/library/core/src/ptr/mod.rs
+index 9220ac5..1312a45 100644
+--- a/library/core/src/ptr/mod.rs
++++ b/library/core/src/ptr/mod.rs
+@@ -3147,3 +3147,20 @@ mod verify {
+     // in `maybe_uninit.rs`. A byte-granular post-read yields a spurious
+     // counterexample for multi-byte types in this Kani version, so left out.
+ }
++
++#[cfg(kani)]
++mod verify_fv_ptr_read_volatile {
++    use crate::kani;
++    use super::read_volatile;
++
++    #[kani::proof]
++    fn check_ptr_read_volatile() {
++        let values: [u32; 4] = kani::any();
++        let index: usize = kani::any_where(|index| *index < values.len());
++        let ptr = &values[index] as *const u32;
++
++        // SAFETY: The pointer refers to an aligned, live and initialized element.
++        let observed = unsafe { read_volatile(ptr) };
++        assert_eq!(observed, values[index]);
++    }
++}

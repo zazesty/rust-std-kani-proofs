@@ -1,0 +1,40 @@
+diff --git a/library/alloc/src/rcs/arc.rs b/library/alloc/src/rcs/arc.rs
+index b76001e..444057a 100644
+--- a/library/alloc/src/rcs/arc.rs
++++ b/library/alloc/src/rcs/arc.rs
+@@ -5217,3 +5217,35 @@ impl<T: ?Sized + Allocator, A: Allocator> AllocatorNightly for Arc<T, A> {}
+ 
+ #[unstable(feature = "allocator_ext", issue = "163177", implied_by = "allocator_api")]
+ unsafe impl<T: Allocator + ?Sized, A: AllocatorClone> AllocatorClone for Arc<T, A> {}
++
++#[cfg(kani)]
++mod verify_fv_arc_allocate_for_layout {
++    use core::kani;
++    use super::{Allocator, Arc, ArcInner, Global, Layout};
++
++    #[kani::proof]
++    #[kani::unwind(8)]
++    fn check_arc_allocate_for_layout() {
++        let input: [u32; 2] = kani::any();
++
++        // SAFETY: Global allocates the requested header-and-payload layout.
++        // The pointer conversion preserves its address and describes the same allocation.
++        let ptr = unsafe {
++            Arc::<[u32; 2]>::allocate_for_layout(
++                Layout::new::<[u32; 2]>(),
++                |layout| Global.allocate(layout),
++                <*mut u8>::cast::<ArcInner<[u32; 2]>>,
++            )
++        };
++        // SAFETY: The Arc header is initialized and we own the data storage.
++        let result = unsafe {
++            (&raw mut (*ptr).data).write(input);
++            Arc::from_ptr(ptr)
++        };
++
++        assert_eq!(result[0], input[0]);
++        assert_eq!(result[1], input[1]);
++        assert_eq!(Arc::strong_count(&result), 1);
++        assert_eq!(Arc::weak_count(&result), 0);
++    }
++}

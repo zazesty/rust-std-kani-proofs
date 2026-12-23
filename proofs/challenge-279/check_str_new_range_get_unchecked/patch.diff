@@ -1,0 +1,40 @@
+diff --git a/library/core/src/str/traits.rs b/library/core/src/str/traits.rs
+index 480e4a1..5772d5d 100644
+--- a/library/core/src/str/traits.rs
++++ b/library/core/src/str/traits.rs
+@@ -930,3 +930,35 @@ impl FromStr for bool {
+         }
+     }
+ }
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_fv_str_new_range_get_unchecked {
++    use crate::kani;
++    use crate::slice::SliceIndex;
++
++    #[kani::proof]
++    #[kani::unwind(9)]
++    fn check_str_new_range_get_unchecked() {
++        // Vary both ASCII bytes and the length, retaining complete UTF-8 scalars.
++        let first: u8 = kani::any_where(|byte| *byte < 128);
++        let last: u8 = kani::any_where(|byte| *byte < 128);
++        let original = [first, 0xc3, 0xa9, last];
++        let len: usize = kani::any_where(|len| matches!(*len, 0 | 1 | 3 | 4));
++        // SAFETY: Each admitted prefix ends after an ASCII byte or the whole two-byte scalar.
++        let input = unsafe { crate::str::from_utf8_unchecked(&original[..len]) };
++        let start: usize = kani::any();
++        let end: usize = kani::any();
++        kani::assume(start <= end && input.is_char_boundary(start) && input.is_char_boundary(end));
++
++        // SAFETY: The index describes the ordered UTF-8 boundaries start..end.
++        let raw = unsafe { (crate::range::Range { start, end }).get_unchecked(input as *const str) };
++        // SAFETY: The raw slice comes from the live input at those boundaries.
++        let result = unsafe { &*raw };
++        assert_eq!(result.len(), end - start);
++        assert_eq!(result.as_ptr(), original[start..].as_ptr());
++        for offset in 0..result.len() {
++            assert_eq!(result.as_bytes()[offset], original[start + offset]);
++        }
++    }
++}

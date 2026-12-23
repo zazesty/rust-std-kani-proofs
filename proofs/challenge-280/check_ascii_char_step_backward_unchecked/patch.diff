@@ -1,0 +1,28 @@
+diff --git a/library/core/src/iter/range.rs b/library/core/src/iter/range.rs
+index 5cd9161..fe299e5 100644
+--- a/library/core/src/iter/range.rs
++++ b/library/core/src/iter/range.rs
+@@ -1705,3 +1705,23 @@ unsafe impl<A: TrustedStep> TrustedLen for ops::RangeInclusive<A> {}
+ 
+ #[stable(feature = "fused", since = "1.26.0")]
+ impl<A: Step> FusedIterator for ops::RangeInclusive<A> {}
++
++#[cfg(kani)]
++mod verify_fv_ascii_char_step_backward_unchecked {
++    use crate::kani;
++    use super::Step;
++    use super::AsciiChar;
++
++    #[kani::proof]
++    fn check_ascii_char_step_backward_unchecked() {
++        let bits: u8 = kani::any();
++        let count: usize = kani::any();
++        kani::assume(bits < 128 && count <= usize::from(bits));
++        let expected = (usize::from(bits) - count) as u8;
++        let start = AsciiChar::from_u8(bits).unwrap();
++
++        // SAFETY: The mathematical result is within the domain of this Step implementation.
++        let result = unsafe { <AsciiChar as Step>::backward_unchecked(start, count) };
++        assert_eq!(result.to_u8(), expected);
++    }
++}
