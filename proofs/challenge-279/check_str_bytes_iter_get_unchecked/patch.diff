@@ -1,0 +1,32 @@
+diff --git a/library/core/src/str/iter.rs b/library/core/src/str/iter.rs
+index cc7b0e6..c43b3b3 100644
+--- a/library/core/src/str/iter.rs
++++ b/library/core/src/str/iter.rs
+@@ -1663,3 +1663,27 @@ macro_rules! escape_types_impls {
+ }
+ 
+ escape_types_impls!(EscapeDebug, EscapeDefault, EscapeUnicode);
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++pub mod verify {
++    use super::*;
++
++    #[kani::proof]
++    pub fn check_str_bytes_iter_get_unchecked() {
++        const ARR_SIZE: usize = 8;
++        let data: [u8; ARR_SIZE] = kani::any();
++        let mut i = 0;
++        while i < ARR_SIZE {
++            kani::assume(data[i].is_ascii());
++            i += 1;
++        }
++        let len: usize = kani::any();
++        kani::assume(len > 0 && len <= ARR_SIZE);
++        let s = unsafe { crate::str::from_utf8_unchecked(&data[..len]) };
++        let mut iter = s.bytes();
++        let idx: usize = kani::any();
++        kani::assume(idx < len);
++        let got = unsafe { iter.__iterator_get_unchecked(idx) };
++        assert_eq!(got, data[idx]);
++    }
++}

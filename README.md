@@ -5,12 +5,13 @@ Mechanically verified Kani proof harnesses and negative-control receipts for Rus
 ## Scoreboard
 
 <!-- SCOREBOARD:START -->
-- **Harnesses proved safe:** 72
-- **Unsafe functions covered:** 70
+- **Harnesses proved safe:** 73
+- **Unsafe functions covered:** 71
 - **Challenges touched:** 11
 
 | Date | Challenge | Crate::Fn | Harness | Unsafe | Kani (s) | Peak RSS (MB) |
 |---|---|---|---|---|---|---|
+| 2026-12-23 | #279 | `core::core::str::iter::Bytes::__iterator_get_unchecked` | `check_str_bytes_iter_get_unchecked` | yes | 36.35 | 1774.3 |
 | 2026-12-23 | #280 | `core::iter::Zip::as_inner` | `check_zip_as_inner` | yes | 36.48 | 1777.2 |
 | 2026-12-23 | #285 | `alloc::vec::IntoIter::as_inner` | `check_vec_into_iter_as_inner` | yes | 50.87 | 1792.3 |
 | 2026-12-23 | #286 | `alloc::collections::vec_deque::Drain::move_tail` | `check_vec_deque_splice_move_tail` | yes | 40.69 | 1602.4 |
@@ -30,7 +31,6 @@ Mechanically verified Kani proof harnesses and negative-control receipts for Rus
 | 2026-12-23 | #280 | `core::iter::Scan::as_inner` | `check_scan_as_inner` | yes | 38.97 | 1775.5 |
 | 2026-12-23 | #280 | `core::iter::MapWhile::as_inner` | `check_map_while_as_inner` | yes | 36.4 | 1776.7 |
 | 2026-12-23 | #280 | `core::iter::Map::as_inner` | `check_map_as_inner` | yes | 35.62 | 1774.5 |
-| 2026-12-23 | #280 | `core::iter::Inspect::as_inner` | `check_inspect_as_inner` | yes | 35.77 | 1775.7 |
 <!-- SCOREBOARD:END -->
 
 ## Verification & Anti-Cheat Contract
