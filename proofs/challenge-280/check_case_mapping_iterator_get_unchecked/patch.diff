@@ -1,0 +1,33 @@
+diff --git a/library/core/src/char/mod.rs b/library/core/src/char/mod.rs
+index e3d5069..b8cd2dc 100644
+--- a/library/core/src/char/mod.rs
++++ b/library/core/src/char/mod.rs
+@@ -682,3 +682,28 @@ pub enum CharCase {
+     /// Uppercase. Corresponds to the `Uppercase` Unicode property.
+     Upper = 0b11,
+ }
++
++#[cfg(kani)]
++mod verify_fv_case_mapping_iter {
++    use super::CaseMappingIter;
++    use crate::kani;
++
++    #[kani::proof]
++    fn check_case_mapping_iterator_get_unchecked() {
++        let mapped: [char; 3] = kani::any();
++        let len = match (mapped[1], mapped[2]) {
++            ('\0', '\0') => 1,
++            (_, '\0') => 2,
++            _ => 3,
++        };
++        let advance: usize = kani::any_where(|advance| *advance < len);
++        let index: usize = kani::any_where(|index| *index < len - advance);
++        let mut iter = CaseMappingIter::new(mapped);
++        assert_eq!(iter.advance_by(advance), Ok(()));
++
++        // SAFETY: index addresses an initialized character in the remaining array.
++        let item = unsafe { iter.__iterator_get_unchecked(index) };
++        assert_eq!(item, mapped[advance + index]);
++        assert_eq!(iter.len(), len - advance);
++    }
++}

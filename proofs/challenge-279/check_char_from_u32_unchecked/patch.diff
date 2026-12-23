@@ -1,0 +1,22 @@
+diff --git a/library/core/src/char/methods.rs b/library/core/src/char/methods.rs
+index c2c5d19..3fb2722 100644
+--- a/library/core/src/char/methods.rs
++++ b/library/core/src/char/methods.rs
+@@ -2711,3 +2711,17 @@ mod verify {
+         as_ascii_clone(&non_ascii);
+     }
+ }
++
++#[cfg(kani)]
++mod verify_fv_from_u32_unchecked {
++    use crate::kani;
++
++    #[kani::proof]
++    fn check_char_from_u32_unchecked() {
++        let code: u32 =
++            kani::any_where(|code| *code <= 0x10_FFFF && !(0xD800..=0xDFFF).contains(code));
++        // SAFETY: code is a Unicode scalar value.
++        let decoded = unsafe { char::from_u32_unchecked(code) };
++        assert_eq!(u32::from(decoded), code);
++    }
++}

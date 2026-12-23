@@ -1,0 +1,51 @@
+diff --git a/library/core/src/array/iter/iter_inner.rs b/library/core/src/array/iter/iter_inner.rs
+index d93cbf3..0a24302 100644
+--- a/library/core/src/array/iter/iter_inner.rs
++++ b/library/core/src/array/iter/iter_inner.rs
+@@ -324,3 +324,46 @@ impl<T> PolymorphicIter<[MaybeUninit<T>]> {
+         })
+     }
+ }
++
++#[cfg(kani)]
++mod verify_fv_partial_drop_slice {
++    use super::{IndexRange, MaybeUninit, PartialDrop};
++    use crate::cell::Cell;
++    use crate::kani;
++
++    struct Probe<'a>(&'a Cell<u8>);
++
++    impl Drop for Probe<'_> {
++        fn drop(&mut self) {
++            self.0.set(self.0.get() + 1);
++        }
++    }
++
++    #[kani::proof]
++    #[kani::unwind(7)]
++    fn check_array_iter_partial_drop_slice() {
++        let drops = [const { Cell::new(0u8) }; 4];
++        let start: usize = kani::any_where(|start| *start <= drops.len());
++        let end: usize = kani::any_where(|end| (start..=drops.len()).contains(end));
++        let init_outside: bool = kani::any();
++        let mut data = [const { MaybeUninit::uninit() }; 4];
++        for i in 0..data.len() {
++            if init_outside || (start..end).contains(&i) {
++                data[i].write(Probe(&drops[i]));
++            }
++        }
++        // SAFETY: start <= end, and all slots in the selected range were initialized.
++        let alive = unsafe { IndexRange::new_unchecked(start, end) };
++        // SAFETY: Only the initialized range is dropped. Its slots are never read again.
++        unsafe { PartialDrop::partial_drop(data.as_mut_slice(), alive) };
++        for i in 0..data.len() {
++            let inside = (start..end).contains(&i);
++            assert_eq!(drops[i].get(), u8::from(inside));
++            if init_outside && !inside {
++                // SAFETY: This neighbor was initialized and has not been dropped.
++                unsafe { data[i].assume_init_drop() };
++                assert_eq!(drops[i].get(), 1);
++            }
++        }
++    }
++}

@@ -1,0 +1,41 @@
+diff --git a/library/core/src/str/mod.rs b/library/core/src/str/mod.rs
+index 01c9346..dfb11f5 100644
+--- a/library/core/src/str/mod.rs
++++ b/library/core/src/str/mod.rs
+@@ -3375,3 +3375,36 @@ impl_fn_for_zst! {
+ // This is required to make `impl From<&str> for Box<dyn Error>` and `impl<E> From<E> for Box<dyn Error>` not overlap.
+ #[stable(feature = "error_in_core_neg_impl", since = "1.65.0")]
+ impl !crate::error::Error for &str {}
++
++#[cfg(kani)]
++mod verify_fv_inherent_from_utf8_unchecked_mut {
++    use super::validations::run_utf8_validation;
++    use crate::kani;
++
++    #[kani::proof]
++    #[kani::unwind(10)]
++    fn check_str_inherent_from_utf8_unchecked_mut() {
++        let before: [u8; 6] = kani::any();
++        let start: usize = kani::any_where(|start| *start <= before.len());
++        let end: usize = kani::any_where(|end| (start..=before.len()).contains(end));
++        kani::assume(run_utf8_validation(&before[start..end]).is_ok());
++
++        let mut bytes = before;
++        let input = &mut bytes[start..end];
++        let ptr = input.as_ptr();
++        // SAFETY: The selected bytes are valid UTF-8 and are exclusively borrowed.
++        let result = unsafe { str::from_utf8_unchecked_mut(input) };
++        assert_eq!(result.as_ptr(), ptr);
++        assert_eq!(result.len(), end - start);
++        assert_eq!(result.as_bytes(), &before[start..end]);
++        result.make_ascii_uppercase();
++        for i in 0..bytes.len() {
++            let expected = if (start..end).contains(&i) {
++                before[i].to_ascii_uppercase()
++            } else {
++                before[i]
++            };
++            assert_eq!(bytes[i], expected);
++        }
++    }
++}

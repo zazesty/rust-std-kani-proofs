@@ -1,0 +1,37 @@
+diff --git a/library/core/src/ptr/mod.rs b/library/core/src/ptr/mod.rs
+index 9220ac5..930567d 100644
+--- a/library/core/src/ptr/mod.rs
++++ b/library/core/src/ptr/mod.rs
+@@ -2434,6 +2434,32 @@ pub(crate) unsafe fn align_offset<T: Sized>(p: *const T, a: usize) -> usize {
+         inverse & m_minus_one
+     }
+ 
++    #[cfg(kani)]
++    use crate::kani;
++
++    #[cfg(kani)]
++    #[kani::proof]
++    #[kani::unwind(6)]
++    fn check_ptr_align_offset_mod_inv() {
++        let shift: u32 = kani::any_where(|shift| *shift <= 8);
++        let modulus = 1usize << shift;
++        let input: usize = kani::any_where(|input| {
++            *input < modulus && (modulus == 1 || *input % 2 == 1)
++        });
++        // SAFETY: The modulus is a power of two and the input is reduced
++        // and odd, except for zero modulo one.
++        let inverse = unsafe { mod_inv(input, modulus) };
++        assert!(inverse < modulus);
++        assert_eq!((inverse * input) & (modulus - 1), 1 & (modulus - 1));
++
++        let wide_shift: u32 = kani::any_where(|shift| (2..usize::BITS).contains(shift));
++        let wide_modulus = 1usize << wide_shift;
++        // SAFETY: Three is odd and smaller than the power-of-two modulus.
++        let inverse_of_three = unsafe { mod_inv(3, wide_modulus) };
++        assert!(inverse_of_three < wide_modulus);
++        assert_eq!(inverse_of_three.wrapping_mul(3) & (wide_modulus - 1), 1);
++    }
++
+     let stride = size_of::<T>();
+ 
+     let addr: usize = p.addr();

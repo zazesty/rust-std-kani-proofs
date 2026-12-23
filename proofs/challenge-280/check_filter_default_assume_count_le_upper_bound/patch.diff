@@ -1,0 +1,43 @@
+diff --git a/library/core/src/iter/adapters/filter.rs b/library/core/src/iter/adapters/filter.rs
+index cf21536..1662f71 100644
+--- a/library/core/src/iter/adapters/filter.rs
++++ b/library/core/src/iter/adapters/filter.rs
+@@ -251,3 +251,38 @@ impl<I: TrustedLen> SpecAssumeCount for I {
+         unsafe { crate::hint::assert_unchecked(count <= upper) }
+     }
+ }
++
++#[cfg(kani)]
++mod verify_fv_filter_count_default {
++    use super::{Filter, SpecAssumeCount};
++    use crate::kani;
++    use crate::slice;
++
++    #[kani::proof]
++    #[kani::unwind(7)]
++    fn check_filter_default_assume_count_le_upper_bound() {
++        let input: [u8; 4] = kani::any();
++        let len: usize = kani::any_where(|len| *len <= input.len());
++        let accept: fn(&&u8) -> bool = |&&byte| byte >= 128;
++        let iter = input[..len].iter().filter(accept);
++        let upper = iter.size_hint().1.unwrap();
++        let mut count = 0;
++        for value in iter {
++            assert!(*value >= 128);
++            count += 1;
++        }
++        let upper = if kani::any() { upper } else { usize::MAX };
++
++        // SAFETY: The count is the number of values consumed, and upper is
++        // the same iterator's original upper bound or the documented sentinel.
++        unsafe {
++            type Filtered<'a> = Filter<slice::Iter<'a, u8>, fn(&&u8) -> bool>;
++            <Filtered<'_> as SpecAssumeCount>::assume_count_le_upper_bound(count, upper);
++        }
++        let mut expected = 0;
++        for i in 0..len {
++            expected += usize::from(input[i] >= 128);
++        }
++        assert_eq!(count, expected);
++    }
++}

@@ -5,32 +5,32 @@ Mechanically verified Kani proof harnesses and negative-control receipts for Rus
 ## Scoreboard
 
 <!-- SCOREBOARD:START -->
-- **Harnesses proved safe:** 284
-- **Unsafe functions covered:** 282
-- **Challenges touched:** 14
+- **Harnesses proved safe:** 325
+- **Unsafe functions covered:** 323
+- **Challenges touched:** 15
 
 | Date | Challenge | Crate::Fn | Harness | Unsafe | Kani (s) | Peak RSS (MB) |
 |---|---|---|---|---|---|---|
-| 2026-12-23 | #383 | `alloc::sync::UniqueArc::from_raw_with_allocator` | `check_unique_arc_from_raw_with_allocator` | yes | 37.4 | 1601.3 |
-| 2026-12-23 | #383 | `alloc::sync::UniqueArc::from_inner_in` | `check_unique_arc_from_inner_in` | yes | 36.67 | 1604.0 |
-| 2026-12-23 | #280 | `core::<u32 as iter::Step>::forward_unchecked` | `check_u32_step_forward_unchecked` | yes | 35.2 | 1607.9 |
-| 2026-12-23 | #280 | `core::<u32 as iter::Step>::backward_unchecked` | `check_u32_step_backward_unchecked` | yes | 35.78 | 1613.9 |
-| 2026-12-23 | #280 | `core::<u16 as iter::Step>::forward_unchecked` | `check_u16_step_forward_unchecked` | yes | 35.0 | 1605.8 |
-| 2026-12-23 | #280 | `core::<u16 as iter::Step>::backward_unchecked` | `check_u16_step_backward_unchecked` | yes | 34.67 | 1605.9 |
-| 2026-12-23 | #280 | `core::<u128 as iter::Step>::forward_unchecked` | `check_u128_step_forward_unchecked` | yes | 34.73 | 1602.8 |
-| 2026-12-23 | #280 | `core::<u128 as iter::Step>::backward_unchecked` | `check_u128_step_backward_unchecked` | yes | 34.46 | 1606.7 |
-| 2026-12-23 | #382 | `alloc::rc::Rc::from_ptr` | `check_rc_from_ptr` | yes | 35.55 | 1599.2 |
-| 2026-12-23 | #382 | `alloc::rc::Rc::from_inner` | `check_rc_from_inner` | yes | 35.69 | 1607.2 |
-| 2026-12-23 | #382 | `alloc::rc::Rc::allocate_for_slice_in` | `check_rc_allocate_for_slice_in` | yes | 47.82 | 1599.6 |
-| 2026-12-23 | #382 | `alloc::rc::Rc::allocate_for_slice` | `check_rc_allocate_for_slice` | yes | 49.89 | 1602.9 |
-| 2026-12-23 | #280 | `core::<NonZero<u16> as iter::Step>::forward_unchecked` | `check_nonzero_u16_step_forward_unchecked` | yes | 34.35 | 1603.2 |
-| 2026-12-23 | #280 | `core::<NonZero<u16> as iter::Step>::backward_unchecked` | `check_nonzero_u16_step_backward_unchecked` | yes | 34.64 | 1603.4 |
-| 2026-12-23 | #16 | `core::<*mut u32>::offset_from_unsigned` | `check_mut_ptr_offset_from_unsigned` | yes | 35.96 | 1604.4 |
-| 2026-12-23 | #16 | `core::<*mut [u32]>::byte_offset_from_unsigned` | `check_mut_ptr_byte_offset_from_unsigned` | yes | 34.91 | 1604.1 |
-| 2026-12-23 | #280 | `core::<isize as iter::Step>::forward_unchecked` | `check_isize_step_forward_unchecked` | yes | 34.64 | 1606.7 |
-| 2026-12-23 | #280 | `core::<isize as iter::Step>::backward_unchecked` | `check_isize_step_backward_unchecked` | yes | 34.38 | 1606.1 |
-| 2026-12-23 | #83 | `core::intrinsics::atomic_store::<*mut u16, ORD, true>` | `check_intrinsic_atomic_store_volatile_ptr` | yes | 33.91 | 1604.6 |
-| 2026-12-23 | #83 | `core::intrinsics::atomic_load::<*mut u16, ORD, true>` | `check_intrinsic_atomic_load_volatile_ptr` | yes | 33.56 | 1603.1 |
+| 2026-12-23 | #286 | `alloc::collections::VecDeque::copy_slice_reversed::copy_nonoverlapping_reversed` | `check_vec_deque_copy_nonoverlapping_reversed` | yes | 45.02 | 1602.0 |
+| 2026-12-23 | #280 | `core::<u64 as iter::Step>::forward_unchecked` | `check_u64_step_forward_unchecked` | yes | 32.73 | 1605.9 |
+| 2026-12-23 | #280 | `core::<u64 as iter::Step>::backward_unchecked` | `check_u64_step_backward_unchecked` | yes | 32.83 | 1605.9 |
+| 2026-12-23 | #279 | `core::str::from_utf8_unchecked_mut` | `check_str_inherent_from_utf8_unchecked_mut` | yes | 60.49 | 2867.9 |
+| 2026-12-23 | #279 | `core::str::from_utf8_unchecked` | `check_str_inherent_from_utf8_unchecked` | yes | 58.25 | 2832.8 |
+| 2026-12-23 | #382 | `alloc::alloc::rc::Rc::allocate_for_layout` | `check_rc_allocate_for_layout` | yes | 40.69 | 1602.1 |
+| 2026-12-23 | #16 | `core::ptr::swap_nonoverlapping_bytes::swap_nonoverlapping_short` | `check_ptr_swap_nonoverlapping_short` | yes | 35.77 | 1606.3 |
+| 2026-12-23 | #16 | `core::core::ptr::swap_nonoverlapping_bytes::swap_nonoverlapping_chunks` | `check_ptr_swap_nonoverlapping_chunks` | yes | 38.63 | 1663.1 |
+| 2026-12-23 | #281 | `core::core::ptr::align_offset::mod_inv` | `check_ptr_align_offset_mod_inv` | yes | 34.68 | 1604.5 |
+| 2026-12-23 | #280 | `core::<NonZero<usize> as iter::Step>::forward_unchecked` | `check_nonzero_usize_step_forward_unchecked` | yes | 32.48 | 1601.9 |
+| 2026-12-23 | #280 | `core::<NonZero<usize> as iter::Step>::backward_unchecked` | `check_nonzero_usize_step_backward_unchecked` | yes | 32.9 | 1601.8 |
+| 2026-12-23 | #280 | `core::<NonZero<u64> as iter::Step>::forward_unchecked` | `check_nonzero_u64_step_forward_unchecked` | yes | 32.71 | 1603.9 |
+| 2026-12-23 | #280 | `core::<NonZero<u64> as iter::Step>::backward_unchecked` | `check_nonzero_u64_step_backward_unchecked` | yes | 35.52 | 1602.1 |
+| 2026-12-23 | #280 | `core::<NonZero<u32> as iter::Step>::forward_unchecked` | `check_nonzero_u32_step_forward_unchecked` | yes | 32.73 | 1604.6 |
+| 2026-12-23 | #280 | `core::<NonZero<u32> as iter::Step>::backward_unchecked` | `check_nonzero_u32_step_backward_unchecked` | yes | 32.55 | 1603.2 |
+| 2026-12-23 | #280 | `core::<NonZero<u128> as iter::Step>::forward_unchecked` | `check_nonzero_u128_step_forward_unchecked` | yes | 32.81 | 1603.4 |
+| 2026-12-23 | #280 | `core::<NonZero<u128> as iter::Step>::backward_unchecked` | `check_nonzero_u128_step_backward_unchecked` | yes | 32.66 | 1601.4 |
+| 2026-12-23 | #280 | `core::core::range::RangeIter::__iterator_get_unchecked` | `check_new_range_iterator_get_unchecked` | yes | 35.2 | 1606.4 |
+| 2026-12-23 | #77 | `core::<[MaybeUninit<T>]>::assume_init_ref` | `check_maybe_uninit_slice_assume_init_ref` | yes | 36.49 | 1822.3 |
+| 2026-12-23 | #280 | `core::<[MaybeUninit<T>]>::assume_init_mut` | `check_maybe_uninit_slice_assume_init_mut` | yes | 36.92 | 1824.0 |
 <!-- SCOREBOARD:END -->
 
 ## Verification & Anti-Cheat Contract

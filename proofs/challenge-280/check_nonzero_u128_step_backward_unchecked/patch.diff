@@ -1,0 +1,30 @@
+diff --git a/library/core/src/iter/range.rs b/library/core/src/iter/range.rs
+index 5cd9161..dc8ebc5 100644
+--- a/library/core/src/iter/range.rs
++++ b/library/core/src/iter/range.rs
+@@ -1705,3 +1705,25 @@ unsafe impl<A: TrustedStep> TrustedLen for ops::RangeInclusive<A> {}
+ 
+ #[stable(feature = "fused", since = "1.26.0")]
+ impl<A: Step> FusedIterator for ops::RangeInclusive<A> {}
++
++#[cfg(kani)]
++mod fv_nonzero_u128_step_backward_unchecked {
++    use super::{NonZero, Step};
++    use crate::kani;
++
++    #[kani::proof]
++    fn check_nonzero_u128_step_backward_unchecked() {
++        let bits: u128 = kani::any();
++        let count: usize = kani::any();
++        kani::assume(bits != 0);
++        let expected = bits.checked_sub(count as u128);
++        kani::assume(expected.is_some());
++        let expected = expected.unwrap();
++        kani::assume(expected != 0);
++        let start = NonZero::new(bits).unwrap();
++
++        // SAFETY: The mathematical result is in the domain of this Step implementation.
++        let result = unsafe { <NonZero<u128> as Step>::backward_unchecked(start, count) };
++        assert_eq!(result.get(), expected);
++    }
++}

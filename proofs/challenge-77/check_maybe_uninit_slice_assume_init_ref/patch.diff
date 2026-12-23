@@ -1,0 +1,32 @@
+diff --git a/library/core/src/mem/maybe_uninit.rs b/library/core/src/mem/maybe_uninit.rs
+index 401f930..7b2f225 100644
+--- a/library/core/src/mem/maybe_uninit.rs
++++ b/library/core/src/mem/maybe_uninit.rs
+@@ -1847,3 +1847,27 @@ mod verify {
+     check_zeroed_value_for!(check_zeroed_value_u64, u64);
+     check_zeroed_value_for!(check_zeroed_value_i128, i128);
+ }
++
++#[cfg(kani)]
++mod verify_fv_maybe_uninit_slice_assume_init_ref {
++    use super::MaybeUninit;
++    use crate::kani;
++
++    #[kani::proof]
++    #[kani::unwind(9)]
++    fn check_maybe_uninit_slice_assume_init_ref() {
++        let values: [char; 4] = kani::any();
++        let start: usize = kani::any_where(|start| *start <= values.len());
++        let end: usize = kani::any_where(|end| (start..=values.len()).contains(end));
++        let slots = values.map(MaybeUninit::new);
++        let selected = &slots[start..end];
++
++        // SAFETY: Every selected slot was initialized with a valid character.
++        let actual = unsafe { selected.assume_init_ref() };
++        assert_eq!(actual.len(), end - start);
++        assert_eq!(actual.as_ptr().cast::<MaybeUninit<char>>(), selected.as_ptr());
++        for i in 0..actual.len() {
++            assert_eq!(actual[i], values[start + i]);
++        }
++    }
++}

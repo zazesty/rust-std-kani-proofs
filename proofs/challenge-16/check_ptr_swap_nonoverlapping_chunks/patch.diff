@@ -1,0 +1,44 @@
+diff --git a/library/core/src/ptr/mod.rs b/library/core/src/ptr/mod.rs
+index 9220ac5..8f0b99c 100644
+--- a/library/core/src/ptr/mod.rs
++++ b/library/core/src/ptr/mod.rs
+@@ -1560,6 +1560,39 @@ unsafe fn swap_nonoverlapping_bytes(x: *mut u8, y: *mut u8, bytes: NonZero<usize
+         debug_assert_eq!(i, bytes);
+     }
+ 
++    #[cfg(kani)]
++    use crate::kani;
++
++    #[cfg(kani)]
++    #[kani::proof]
++    #[kani::unwind(7)]
++    fn check_ptr_swap_nonoverlapping_chunks() {
++        let left_initial: [[u8; 3]; 5] = kani::any();
++        let right_initial: [[u8; 3]; 5] = kani::any();
++        let mut left = left_initial;
++        let mut right = right_initial;
++        let first: usize = kani::any_where(|start| *start < left.len());
++        let count = kani::any_where::<NonZero<usize>, _>(|count| count.get() <= left.len() - first);
++
++        // SAFETY: The equal-length ranges are in bounds and are in distinct arrays.
++        unsafe {
++            swap_nonoverlapping_chunks::<3>(
++                left.as_mut_ptr().add(first).cast(),
++                right.as_mut_ptr().add(first).cast(),
++                count,
++            );
++        }
++        for i in 0..left.len() {
++            if (first..first + count.get()).contains(&i) {
++                assert_eq!(left[i], right_initial[i]);
++                assert_eq!(right[i], left_initial[i]);
++            } else {
++                assert_eq!(left[i], left_initial[i]);
++                assert_eq!(right[i], right_initial[i]);
++            }
++        }
++    }
++
+     const CHUNK_SIZE: usize = size_of::<*const ()>();
+     let bytes = bytes.get();
+ 

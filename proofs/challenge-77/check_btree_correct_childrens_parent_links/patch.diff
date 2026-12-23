@@ -1,0 +1,59 @@
+diff --git a/library/alloc/src/collections/btree/node.rs b/library/alloc/src/collections/btree/node.rs
+index 2144efc..88e26ca 100644
+--- a/library/alloc/src/collections/btree/node.rs
++++ b/library/alloc/src/collections/btree/node.rs
+@@ -1991,3 +1991,54 @@ fn move_to_slice<T>(src: &mut [MaybeUninit<T>], dst: &mut [MaybeUninit<T>]) {
+ 
+ #[cfg(test)]
+ mod tests;
++
++#[cfg(kani)]
++mod verify_fv_parent_links {
++    use super::{InternalNode, NodeRef};
++    use crate::alloc::Global;
++    use crate::boxed::Box;
++    use core::kani;
++
++    #[kani::proof]
++    #[kani::unwind(5)]
++    fn check_btree_correct_childrens_parent_links() {
++        let mut root = NodeRef::<_, u8, u16, _>::new(Global);
++        let right = NodeRef::new(Global);
++        let value: u16 = kani::any();
++        let (parent_ptr, left_ptr, right_ptr) = {
++            let mut parent = root.push_internal_level(Global);
++            parent.push(1, value, right);
++            let target = usize::from(kani::any::<bool>());
++            let other = 1 - target;
++            let internal = parent.as_internal_mut();
++            // SAFETY: Both child edges are initialized and each child is owned by this tree.
++            let (left_ptr, right_ptr) = unsafe {
++                (internal.edges[0].assume_init_read(), internal.edges[1].assume_init_read())
++            };
++            // SAFETY: This child is exclusively owned by the tree and temporarily unlinked.
++            let child = unsafe { internal.edges[target].assume_init_mut().as_mut() };
++            child.parent = None;
++            child.parent_idx.write(other as u16);
++
++            let order = if kani::any() { [target, other, target] } else { [target; 3] };
++            // SAFETY: Both possible indices name initialized child edges of the same parent.
++            unsafe { parent.correct_childrens_parent_links(order.into_iter()) };
++
++            let parent = parent.reborrow();
++            let left_parent = parent.first_edge().descend().ascend().ok().unwrap();
++            let right_parent = parent.last_edge().descend().ascend().ok().unwrap();
++            assert_eq!(left_parent.idx(), 0);
++            assert_eq!(right_parent.idx(), 1);
++            assert_eq!(left_parent.into_node().node, parent.node);
++            assert_eq!(right_parent.into_node().node, parent.node);
++            (parent.node.cast::<InternalNode<u8, u16>>(), left_ptr, right_ptr)
++        };
++        // SAFETY: These are the three distinct Global allocations from construction.
++        // All navigation has ended, and the primitive keys and values need no destructor.
++        unsafe {
++            drop(Box::from_raw(left_ptr.as_ptr()));
++            drop(Box::from_raw(right_ptr.as_ptr()));
++            drop(Box::from_raw(parent_ptr.as_ptr()));
++        }
++    }
++}

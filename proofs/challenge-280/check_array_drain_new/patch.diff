@@ -1,0 +1,68 @@
+diff --git a/library/core/src/array/drain.rs b/library/core/src/array/drain.rs
+index 96a5a31..ca39bd4 100644
+--- a/library/core/src/array/drain.rs
++++ b/library/core/src/array/drain.rs
+@@ -129,3 +129,63 @@ const impl<T: [const] Destruct, F> Drop for Drain<'_, '_, T, F> {
+         unsafe { drop_in_place(slice) }
+     }
+ }
++
++#[cfg(kani)]
++mod verify_fv_array_drain {
++    use super::{Drain, ManuallyDrop};
++    use crate::cell::Cell;
++    use crate::kani;
++
++    struct Probe<'a> {
++        value: u16,
++        drops: &'a Cell<u8>,
++    }
++
++    impl Drop for Probe<'_> {
++        fn drop(&mut self) {
++            self.drops.set(self.drops.get() + 1);
++        }
++    }
++
++    #[kani::proof]
++    #[kani::unwind(7)]
++    fn check_array_drain_new() {
++        let values: [u16; 4] = kani::any();
++        let take: usize = kani::any_where(|take| *take <= values.len());
++        let drops = [const { Cell::new(0u8) }; 4];
++        let mut array = ManuallyDrop::new(crate::array::from_fn::<_, 4, _>(|i| Probe {
++            value: values[i],
++            drops: &drops[i],
++        }));
++        let seen = Cell::new(0);
++        let mut read = |item: Probe<'_>| {
++            let index = seen.get();
++            assert_eq!(item.value, values[index]);
++            seen.set(index + 1);
++            if index < take { Ok(item.value) } else { Err(index) }
++        };
++
++        // SAFETY: try_from_fn calls the drain at most four times. The original
++        // array stays in ManuallyDrop, and the drain owns the remaining elements.
++        let mut drain = unsafe { Drain::new(&mut array, &mut read) };
++        let actual: Result<[u16; 4], usize> = crate::array::try_from_fn(&mut drain);
++        let consumed = if take < values.len() {
++            assert_eq!(actual.err(), Some(take));
++            take + 1
++        } else {
++            let actual = actual.unwrap();
++            for i in 0..values.len() {
++                assert_eq!(actual[i], values[i]);
++            }
++            take
++        };
++        assert_eq!(seen.get(), consumed);
++        for (i, count) in drops.iter().enumerate() {
++            assert_eq!(count.get(), u8::from(i < consumed));
++        }
++        drop(drain);
++        for count in &drops {
++            assert_eq!(count.get(), 1);
++        }
++    }
++}

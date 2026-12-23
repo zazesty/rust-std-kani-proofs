@@ -1,0 +1,39 @@
+diff --git a/library/core/src/ptr/mod.rs b/library/core/src/ptr/mod.rs
+index 9220ac5..6c53457 100644
+--- a/library/core/src/ptr/mod.rs
++++ b/library/core/src/ptr/mod.rs
+@@ -1560,6 +1560,34 @@ unsafe fn swap_nonoverlapping_bytes(x: *mut u8, y: *mut u8, bytes: NonZero<usize
+         debug_assert_eq!(i, bytes);
+     }
+ 
++    #[cfg(kani)]
++    use crate::kani;
++
++    #[cfg(kani)]
++    #[kani::proof]
++    #[kani::unwind(9)]
++    fn check_ptr_swap_nonoverlapping_short() {
++        let initial: [u8; 16] = kani::any();
++        let mut buffer = initial;
++        let count = kani::any_where::<NonZero<usize>, _>(|count| count.get() <= 7);
++        let base = buffer.as_mut_ptr();
++
++        // SAFETY: The two writable ranges start eight bytes apart and each spans at most seven.
++        unsafe { swap_nonoverlapping_short(base.add(1), base.add(9), count) };
++
++        assert_eq!(buffer[0], initial[0]);
++        assert_eq!(buffer[8], initial[8]);
++        for i in 1..8 {
++            if i <= count.get() {
++                assert_eq!(buffer[i], initial[8 + i]);
++                assert_eq!(buffer[8 + i], initial[i]);
++            } else {
++                assert_eq!(buffer[i], initial[i]);
++                assert_eq!(buffer[8 + i], initial[8 + i]);
++            }
++        }
++    }
++
+     const CHUNK_SIZE: usize = size_of::<*const ()>();
+     let bytes = bytes.get();
+ 

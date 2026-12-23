@@ -1,0 +1,38 @@
+diff --git a/library/core/src/char/mod.rs b/library/core/src/char/mod.rs
+index e3d5069..b4c1609 100644
+--- a/library/core/src/char/mod.rs
++++ b/library/core/src/char/mod.rs
+@@ -682,3 +682,33 @@ pub enum CharCase {
+     /// Uppercase. Corresponds to the `Uppercase` Unicode property.
+     Upper = 0b11,
+ }
++
++#[cfg(kani)]
++mod verify_fv_to_uppercase_iterator {
++    use super::{CaseMappingIter, ToUppercase};
++    use crate::kani;
++
++    #[kani::proof]
++    fn check_char_to_uppercase_iterator_get_unchecked() {
++        // These mappings are produced by the public iterator constructor for
++        // '\0', 'z', 'ß', and 'ﬃ'.
++        let cases = [
++            ['\0', '\0', '\0'],
++            ['Z', '\0', '\0'],
++            ['S', 'S', '\0'],
++            ['F', 'F', 'I'],
++        ];
++        let choice: usize = kani::any_where(|choice| *choice < cases.len());
++        let mapped = cases[choice];
++        let mut iter = ToUppercase(CaseMappingIter::new(mapped));
++        let advance: usize = kani::any_where(|advance| *advance < iter.len());
++        assert_eq!(iter.advance_by(advance), Ok(()));
++        let len = iter.len();
++        let index: usize = kani::any_where(|index| *index < len);
++
++        // SAFETY: index is inside the remaining exact-size case mapping.
++        let actual = unsafe { iter.__iterator_get_unchecked(index) };
++        assert_eq!(actual, mapped[advance + index]);
++        assert_eq!(iter.len(), len);
++    }
++}

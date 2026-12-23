@@ -1,0 +1,45 @@
+diff --git a/library/alloc/src/collections/vec_deque/mod.rs b/library/alloc/src/collections/vec_deque/mod.rs
+index a7b03b8..ac2e813 100644
+--- a/library/alloc/src/collections/vec_deque/mod.rs
++++ b/library/alloc/src/collections/vec_deque/mod.rs
+@@ -597,6 +597,40 @@ impl<T, A: Allocator> VecDeque<T, A> {
+             }
+         }
+ 
++        #[cfg(kani)]
++        use core::kani;
++
++        #[cfg(kani)]
++        #[kani::proof]
++        #[kani::unwind(6)]
++        fn check_vec_deque_copy_nonoverlapping_reversed() {
++            let source: [u16; 4] = kani::any();
++            let initial: [u16; 4] = kani::any();
++            let mut destination = initial;
++            let src_start: usize = kani::any_where(|start| *start <= source.len());
++            let dst_start: usize = kani::any_where(|start| *start <= destination.len());
++            let count: usize =
++                kani::any_where(|count| *count <= (4 - src_start).min(4 - dst_start));
++
++            // SAFETY: Both aligned ranges fit and the arrays are distinct allocations.
++            unsafe {
++                copy_nonoverlapping_reversed(
++                    source.as_ptr().add(src_start),
++                    destination.as_mut_ptr().add(dst_start),
++                    count,
++                );
++            }
++
++            for i in 0..4 {
++                let expected = if (dst_start..dst_start + count).contains(&i) {
++                    source[src_start + count - 1 - (i - dst_start)]
++                } else {
++                    initial[i]
++                };
++                assert_eq!(destination[i], expected);
++            }
++        }
++
+         debug_assert!(src.len() <= self.capacity());
+         let head_room = self.capacity() - dst.as_index();
+         if src.len() <= head_room {

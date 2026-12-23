@@ -1,0 +1,24 @@
+{
+  "verified": true,
+  "harness_name": "check_str_inherent_from_utf8_unchecked_mut",
+  "source_relpath": "library/core/src/str/mod.rs",
+  "integrity": {
+    "ok": true,
+    "errors": [],
+    "files": [
+      "library/core/src/str/mod.rs"
+    ],
+    "harnesses": [
+      "check_str_inherent_from_utf8_unchecked_mut"
+    ],
+    "touches_unsafe": true
+  },
+  "kani_seconds": 60.49,
+  "peak_rss_mb": 2867.9,
+  "neg_control_passed": true,
+  "neg_control_seconds": 60.12,
+  "upstream_commit": "d515b96d0bfd704d74569791b340ea0e5ba96176",
+  "kani_commit": "a45968896249b9b7b2547fa73a1550a4822883a5",
+  "error": "",
+  "output_tail": ""
+}

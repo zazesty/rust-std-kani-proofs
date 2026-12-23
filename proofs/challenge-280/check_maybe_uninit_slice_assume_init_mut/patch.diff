@@ -1,0 +1,42 @@
+diff --git a/library/core/src/mem/maybe_uninit.rs b/library/core/src/mem/maybe_uninit.rs
+index 401f930..1e9e97a 100644
+--- a/library/core/src/mem/maybe_uninit.rs
++++ b/library/core/src/mem/maybe_uninit.rs
+@@ -1847,3 +1847,37 @@ mod verify {
+     check_zeroed_value_for!(check_zeroed_value_u64, u64);
+     check_zeroed_value_for!(check_zeroed_value_i128, i128);
+ }
++
++#[cfg(kani)]
++mod verify_fv_maybe_uninit_slice_assume_init_mut {
++    use super::MaybeUninit;
++    use crate::kani;
++
++    #[kani::proof]
++    #[kani::unwind(9)]
++    fn check_maybe_uninit_slice_assume_init_mut() {
++        let values: [char; 4] = kani::any();
++        let next: char = kani::any();
++        let start: usize = kani::any_where(|start| *start <= values.len());
++        let end: usize = kani::any_where(|end| (start..=values.len()).contains(end));
++        let mut slots = values.map(MaybeUninit::new);
++        let selected = &mut slots[start..end];
++        let selected_ptr = selected.as_mut_ptr().cast::<char>();
++
++        // SAFETY: This exclusive subrange contains only initialized characters.
++        let actual = unsafe { selected.assume_init_mut() };
++        assert_eq!(actual.len(), end - start);
++        assert_eq!(actual.as_mut_ptr(), selected_ptr);
++        for i in 0..actual.len() {
++            assert_eq!(actual[i], values[start + i]);
++            actual[i] = next;
++        }
++
++        // SAFETY: All slots remain initialized, including those outside the subrange.
++        let after = unsafe { MaybeUninit::array_assume_init(slots) };
++        for i in 0..after.len() {
++            let expected = if (start..end).contains(&i) { next } else { values[i] };
++            assert_eq!(after[i], expected);
++        }
++    }
++}

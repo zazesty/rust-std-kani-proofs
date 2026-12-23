@@ -1,0 +1,40 @@
+diff --git a/library/core/src/mem/maybe_uninit.rs b/library/core/src/mem/maybe_uninit.rs
+index 401f930..055072a 100644
+--- a/library/core/src/mem/maybe_uninit.rs
++++ b/library/core/src/mem/maybe_uninit.rs
+@@ -1847,3 +1847,35 @@ mod verify {
+     check_zeroed_value_for!(check_zeroed_value_u64, u64);
+     check_zeroed_value_for!(check_zeroed_value_i128, i128);
+ }
++
++#[cfg(kani)]
++mod verify_fv_maybe_uninit_assume_init_read {
++    use super::MaybeUninit;
++    use crate::kani;
++    use crate::cell::Cell;
++
++    struct Probe<'a> {
++        payload: u16,
++        seen: &'a Cell<Option<u16>>,
++    }
++
++    impl Drop for Probe<'_> {
++        fn drop(&mut self) {
++            assert_eq!(self.seen.replace(Some(self.payload)), None);
++        }
++    }
++
++    #[kani::proof]
++    fn check_maybe_uninit_assume_init_read() {
++        let payload: u16 = kani::any();
++        let seen = Cell::new(None);
++        let slot = MaybeUninit::new(Probe { payload, seen: &seen });
++
++        // SAFETY: The slot is initialized, and this is the only move from it.
++        let value = unsafe { slot.assume_init_read() };
++        assert_eq!(value.payload, payload);
++        assert_eq!(seen.get(), None);
++        drop(value);
++        assert_eq!(seen.get(), Some(payload));
++    }
++}

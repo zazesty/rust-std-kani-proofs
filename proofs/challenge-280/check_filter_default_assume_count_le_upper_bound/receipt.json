@@ -1,0 +1,24 @@
+{
+  "verified": true,
+  "harness_name": "check_filter_default_assume_count_le_upper_bound",
+  "source_relpath": "library/core/src/iter/adapters/filter.rs",
+  "integrity": {
+    "ok": true,
+    "errors": [],
+    "files": [
+      "library/core/src/iter/adapters/filter.rs"
+    ],
+    "harnesses": [
+      "check_filter_default_assume_count_le_upper_bound"
+    ],
+    "touches_unsafe": true
+  },
+  "kani_seconds": 37.01,
+  "peak_rss_mb": 1773.0,
+  "neg_control_passed": true,
+  "neg_control_seconds": 37.34,
+  "upstream_commit": "d515b96d0bfd704d74569791b340ea0e5ba96176",
+  "kani_commit": "a45968896249b9b7b2547fa73a1550a4822883a5",
+  "error": "",
+  "output_tail": ""
+}

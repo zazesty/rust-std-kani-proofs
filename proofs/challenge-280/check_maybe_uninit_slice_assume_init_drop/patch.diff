@@ -1,0 +1,41 @@
+diff --git a/library/core/src/mem/maybe_uninit.rs b/library/core/src/mem/maybe_uninit.rs
+index 401f930..e3a2ce3 100644
+--- a/library/core/src/mem/maybe_uninit.rs
++++ b/library/core/src/mem/maybe_uninit.rs
+@@ -1847,3 +1847,36 @@ mod verify {
+     check_zeroed_value_for!(check_zeroed_value_u64, u64);
+     check_zeroed_value_for!(check_zeroed_value_i128, i128);
+ }
++
++#[cfg(kani)]
++mod verify_fv_maybe_uninit_slice_assume_init_drop {
++    use super::MaybeUninit;
++    use crate::kani;
++    use crate::cell::Cell;
++
++    struct Probe<'a>(&'a Cell<u8>);
++
++    impl Drop for Probe<'_> {
++        fn drop(&mut self) {
++            self.0.set(self.0.get() + 1);
++        }
++    }
++
++    #[kani::proof]
++    #[kani::unwind(9)]
++    fn check_maybe_uninit_slice_assume_init_drop() {
++        let drops = [const { Cell::new(0u8) }; 4];
++        let start: usize = kani::any_where(|start| *start <= drops.len());
++        let end: usize = kani::any_where(|end| (start..=drops.len()).contains(end));
++        let mut slots = [const { MaybeUninit::uninit() }; 4];
++        for i in start..end {
++            slots[i].write(Probe(&drops[i]));
++        }
++
++        // SAFETY: All slots in the selected range are initialized and dropped once.
++        unsafe { slots[start..end].assume_init_drop() };
++        for (i, count) in drops.iter().enumerate() {
++            assert_eq!(count.get(), u8::from((start..end).contains(&i)));
++        }
++    }
++}

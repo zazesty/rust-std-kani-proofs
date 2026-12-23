@@ -1,0 +1,54 @@
+diff --git a/library/alloc/src/rcs/rc.rs b/library/alloc/src/rcs/rc.rs
+index 1874441..d95c943 100644
+--- a/library/alloc/src/rcs/rc.rs
++++ b/library/alloc/src/rcs/rc.rs
+@@ -4858,3 +4858,49 @@ impl<T: ?Sized + Allocator, A: Allocator> AllocatorNightly for Rc<T, A> {}
+ 
+ #[unstable(feature = "allocator_ext", issue = "163177", implied_by = "allocator_api")]
+ unsafe impl<T: Allocator + ?Sized, A: AllocatorClone> AllocatorClone for Rc<T, A> {}
++
++#[cfg(kani)]
++#[cfg(not(no_global_oom_handling))]
++mod verify_fv_rc_allocate_for_layout {
++    use super::{Allocator, Cell, Global, Layout, Rc, RcInner, ptr};
++    use core::kani;
++
++    #[kani::proof]
++    #[kani::unwind(7)]
++    fn check_rc_allocate_for_layout() {
++        let values: [u32; 3] = kani::any();
++        let len: usize = kani::any_where(|len| *len <= values.len());
++        let value_layout = Layout::array::<u32>(len).unwrap();
++        let (inner_layout, offset) = Layout::new::<(Cell<usize>, Cell<usize>)>()
++            .extend(value_layout)
++            .unwrap();
++        let inner_layout = inner_layout.pad_to_align();
++
++        // SAFETY: The allocation uses the requested layout and the returned metadata
++        // describes a slice of exactly the length used for value_layout.
++        let raw = unsafe {
++            Rc::<[u32]>::allocate_for_layout(
++                value_layout,
++                |layout| {
++                    assert_eq!(layout, inner_layout);
++                    Global.allocate(layout)
++                },
++                |mem| mem.cast::<u32>().cast_slice(len) as *mut RcInner<[u32]>,
++            )
++        };
++        // SAFETY: The allocated payload has space for len values. It is initialized
++        // before constructing the sole owner of the Rc allocation.
++        let result = unsafe {
++            let payload = (&raw mut (*raw).value).cast::<u32>();
++            assert_eq!(payload.addr() - raw.cast::<u8>().addr(), offset);
++            ptr::copy_nonoverlapping(values.as_ptr(), payload, len);
++            Rc::from_ptr(raw)
++        };
++        assert_eq!(Rc::strong_count(&result), 1);
++        assert_eq!(Rc::weak_count(&result), 0);
++        assert_eq!(result.len(), len);
++        for i in 0..len {
++            assert_eq!(result[i], values[i]);
++        }
++    }
++}

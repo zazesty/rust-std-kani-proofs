@@ -1,0 +1,27 @@
+diff --git a/library/core/src/mem/maybe_uninit.rs b/library/core/src/mem/maybe_uninit.rs
+index 401f930..29892de 100644
+--- a/library/core/src/mem/maybe_uninit.rs
++++ b/library/core/src/mem/maybe_uninit.rs
+@@ -1847,3 +1847,22 @@ mod verify {
+     check_zeroed_value_for!(check_zeroed_value_u64, u64);
+     check_zeroed_value_for!(check_zeroed_value_i128, i128);
+ }
++
++#[cfg(kani)]
++mod verify_fv_maybe_uninit_array_assume_init {
++    use super::MaybeUninit;
++    use crate::kani;
++
++    #[kani::proof]
++    #[kani::unwind(9)]
++    fn check_maybe_uninit_array_assume_init() {
++        let values: [char; 4] = kani::any();
++        let slots = values.map(MaybeUninit::new);
++
++        // SAFETY: new initialized all four positions with valid characters.
++        let actual = unsafe { MaybeUninit::array_assume_init(slots) };
++        for i in 0..values.len() {
++            assert_eq!(actual[i], values[i]);
++        }
++    }
++}
