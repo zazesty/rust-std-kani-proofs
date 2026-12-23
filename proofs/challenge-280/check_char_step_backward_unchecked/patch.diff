@@ -1,0 +1,34 @@
+diff --git a/library/core/src/iter/range.rs b/library/core/src/iter/range.rs
+index 5cd9161..6f33386 100644
+--- a/library/core/src/iter/range.rs
++++ b/library/core/src/iter/range.rs
+@@ -1705,3 +1705,29 @@ unsafe impl<A: TrustedStep> TrustedLen for ops::RangeInclusive<A> {}
+ 
+ #[stable(feature = "fused", since = "1.26.0")]
+ impl<A: Step> FusedIterator for ops::RangeInclusive<A> {}
++
++#[cfg(kani)]
++mod verify_fv_char_step_backward_unchecked {
++    use super::*;
++    use crate::kani;
++
++    #[kani::proof]
++    fn check_char_step_backward_unchecked() {
++        // Unicode scalar ranks omit the 2,048 code points reserved for surrogates.
++        const GAP: u32 = 0x800;
++        const MAX_RANK: u32 = char::MAX as u32 - GAP;
++
++        let start: char = kani::any();
++        let count: usize = kani::any();
++        let code = start as u32;
++        let rank = if code >= 0xE000 { code - GAP } else { code };
++        kani::assume(count as u64 <= u64::from(rank));
++        let expected_rank = rank - count as u32;
++        let expected = if expected_rank >= 0xD800 { expected_rank + GAP } else { expected_rank };
++        kani::cover(code >= 0xE000 && expected < 0xE000, "the step crosses the surrogate gap");
++
++        // SAFETY: the step count stays inside the range of Unicode scalar ranks.
++        let actual = unsafe { <char as Step>::backward_unchecked(start, count) };
++        assert_eq!(actual as u32, expected);
++    }
++}

@@ -1,0 +1,37 @@
+diff --git a/library/core/src/ptr/mut_ptr.rs b/library/core/src/ptr/mut_ptr.rs
+index 7660587..3d13b67 100644
+--- a/library/core/src/ptr/mut_ptr.rs
++++ b/library/core/src/ptr/mut_ptr.rs
+@@ -3198,3 +3198,32 @@ mod verify {
+     //     }
+     // }
+ }
++
++#[cfg(kani)]
++mod verify_fv_mut_ptr_copy_from {
++    use crate::kani;
++
++    #[kani::proof]
++    #[kani::unwind(8)]
++    fn check_mut_ptr_copy_from() {
++        let original: [u8; 5] = kani::any();
++        let mut data = original;
++        let from: usize = kani::any();
++        let to: usize = kani::any();
++        let count: usize = kani::any();
++        kani::assume(from <= data.len() && to <= data.len());
++        kani::assume(count <= data.len() - from && count <= data.len() - to);
++
++        let base = data.as_mut_ptr();
++        // SAFETY: both ranges are in bounds in the same array, and overlap is allowed.
++        unsafe { base.wrapping_add(to).copy_from(base.wrapping_add(from), count) };
++        for index in 0..data.len() {
++            let expected = if (to..to + count).contains(&index) {
++                original[from + (index - to)]
++            } else {
++                original[index]
++            };
++            assert_eq!(data[index], expected);
++        }
++    }
++}

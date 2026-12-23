@@ -1,0 +1,55 @@
+diff --git a/library/core/src/array/iter/iter_inner.rs b/library/core/src/array/iter/iter_inner.rs
+index d93cbf3..416ad1f 100644
+--- a/library/core/src/array/iter/iter_inner.rs
++++ b/library/core/src/array/iter/iter_inner.rs
+@@ -324,3 +324,50 @@ impl<T> PolymorphicIter<[MaybeUninit<T>]> {
+         })
+     }
+ }
++
++#[cfg(kani)]
++mod verify_fv_array_polymorphic_iter_new_unchecked {
++    use super::*;
++    use crate::kani;
++
++    #[kani::proof]
++    #[kani::unwind(7)]
++    fn check_array_polymorphic_iter_new_unchecked() {
++        use crate::cell::Cell;
++
++        struct Item<'a> {
++            events: &'a Cell<[u8; 4]>,
++            index: usize,
++        }
++
++        impl Drop for Item<'_> {
++            fn drop(&mut self) {
++                let mut event_counts = self.events.get();
++                event_counts[self.index] += 1;
++                self.events.set(event_counts);
++            }
++        }
++
++        let start: usize = kani::any();
++        let end: usize = kani::any();
++        kani::assume(start <= end && end <= 4);
++        let events = Cell::new([0; 4]);
++        let mut data = [const { MaybeUninit::uninit() }; 4];
++        for index in start..end {
++            data[index].write(Item {
++                events: &events,
++                index,
++            });
++        }
++        // SAFETY: the endpoints are ordered and the range lies in the initialized part of data.
++        let iter =
++            unsafe { PolymorphicIter::new_unchecked(IndexRange::new_unchecked(start, end), data) };
++        assert_eq!(iter.len(), end - start);
++        drop(iter);
++
++        let counts = events.get();
++        for index in 0..counts.len() {
++            assert_eq!(counts[index], u8::from((start..end).contains(&index)));
++        }
++    }
++}

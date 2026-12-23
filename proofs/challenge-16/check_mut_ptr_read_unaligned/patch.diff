@@ -1,0 +1,32 @@
+diff --git a/library/core/src/ptr/mut_ptr.rs b/library/core/src/ptr/mut_ptr.rs
+index 7660587..a0ea9a1 100644
+--- a/library/core/src/ptr/mut_ptr.rs
++++ b/library/core/src/ptr/mut_ptr.rs
+@@ -3198,3 +3198,27 @@ mod verify {
+     //     }
+     // }
+ }
++
++#[cfg(kani)]
++mod verify_fv_mut_ptr_read_unaligned {
++    use crate::kani;
++
++    #[kani::proof]
++    fn check_mut_ptr_read_unaligned() {
++        #[repr(align(4))]
++        struct Aligned([u8; 8]);
++
++        let mut bytes = Aligned(kani::any());
++        let offset: usize = kani::any();
++        kani::assume(offset <= 4);
++        let expected = u32::from_ne_bytes([
++            bytes.0[offset],
++            bytes.0[offset + 1],
++            bytes.0[offset + 2],
++            bytes.0[offset + 3],
++        ]);
++        let ptr = bytes.0.as_mut_ptr().wrapping_add(offset).cast::<u32>();
++        // SAFETY: the pointer has four initialized readable bytes, and any u32 bit pattern is valid.
++        assert_eq!(unsafe { ptr.read_unaligned() }, expected);
++    }
++}

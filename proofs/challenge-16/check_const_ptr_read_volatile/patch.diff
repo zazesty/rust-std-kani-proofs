@@ -1,0 +1,29 @@
+diff --git a/library/core/src/ptr/const_ptr.rs b/library/core/src/ptr/const_ptr.rs
+index fcad677..755c9df 100644
+--- a/library/core/src/ptr/const_ptr.rs
++++ b/library/core/src/ptr/const_ptr.rs
+@@ -2796,3 +2796,24 @@ mod verify {
+     //     }
+     // }
+ }
++
++#[cfg(kani)]
++mod verify_fv_const_ptr_read_volatile {
++    use crate::kani;
++
++    #[kani::proof]
++    #[kani::unwind(7)]
++    fn check_const_ptr_read_volatile() {
++        let original: [u32; 4] = kani::any();
++        let data = original;
++        let index: usize = kani::any();
++        kani::assume(index < original.len());
++
++        let ptr = data.as_ptr().wrapping_add(index);
++        // SAFETY: the pointer is aligned and holds an initialized u32 within a live Rust allocation.
++        assert_eq!(unsafe { ptr.read_volatile() }, original[index]);
++        for index in 0..data.len() {
++            assert_eq!(data[index], original[index]);
++        }
++    }
++}

@@ -1,0 +1,41 @@
+diff --git a/library/core/src/ptr/mut_ptr.rs b/library/core/src/ptr/mut_ptr.rs
+index 7660587..49b37a2 100644
+--- a/library/core/src/ptr/mut_ptr.rs
++++ b/library/core/src/ptr/mut_ptr.rs
+@@ -3198,3 +3198,36 @@ mod verify {
+     //     }
+     // }
+ }
++
++#[cfg(kani)]
++mod verify_fv_mut_ptr_copy_from_nonoverlapping {
++    use super::*;
++    use crate::kani;
++
++    #[kani::proof]
++    #[kani::unwind(7)]
++    fn check_mut_ptr_copy_from_nonoverlapping() {
++        let original_source: [u32; 4] = kani::any();
++        let source = original_source;
++        let initial: [u32; 5] = kani::any();
++        let mut data = initial;
++        let from: usize = kani::any();
++        let to: usize = kani::any();
++        let count: usize = kani::any();
++        kani::assume(from <= source.len() && to <= data.len());
++        kani::assume(count <= source.len() - from && count <= data.len() - to);
++
++        let dst = data.as_mut_ptr().wrapping_add(to);
++        let src = source.as_ptr().wrapping_add(from);
++        // SAFETY: the ranges are contained in separate live arrays.
++        unsafe { dst.copy_from_nonoverlapping(src, count) };
++        let mut expected = initial;
++        expected[to..to + count].copy_from_slice(&original_source[from..from + count]);
++        for index in 0..source.len() {
++            assert_eq!(source[index], original_source[index]);
++        }
++        for index in 0..data.len() {
++            assert_eq!(data[index], expected[index]);
++        }
++    }
++}

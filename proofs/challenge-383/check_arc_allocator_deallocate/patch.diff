@@ -1,0 +1,45 @@
+diff --git a/library/alloc/src/rcs/arc.rs b/library/alloc/src/rcs/arc.rs
+index b76001e..cd2fea8 100644
+--- a/library/alloc/src/rcs/arc.rs
++++ b/library/alloc/src/rcs/arc.rs
+@@ -5217,3 +5217,40 @@ impl<T: ?Sized + Allocator, A: Allocator> AllocatorNightly for Arc<T, A> {}
+ 
+ #[unstable(feature = "allocator_ext", issue = "163177", implied_by = "allocator_api")]
+ unsafe impl<T: Allocator + ?Sized, A: AllocatorClone> AllocatorClone for Arc<T, A> {}
++
++#[cfg(kani)]
++mod verify_fv_arc_allocator_deallocate {
++    use super::*;
++    use core::kani;
++    use core::cell::Cell;
++
++    #[kani::proof]
++    #[kani::unwind(8)]
++    fn check_arc_allocator_deallocate() {
++        struct Tracking<'a>(&'a Cell<usize>);
++
++        // SAFETY: this allocator delegates to Global without changing the block or layout.
++        unsafe impl Allocator for Tracking<'_> {
++            fn allocate(&self, layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
++                Global.allocate(layout)
++            }
++
++            unsafe fn deallocate(&self, ptr: NonNull<u8>, layout: Layout) {
++                self.0.set(self.0.get() + layout.size());
++                // SAFETY: caller must satisfy the same deallocation contract as Global.
++                unsafe { Global.deallocate(ptr, layout) };
++            }
++        }
++
++        let freed = Cell::new(0);
++        let allocator = Arc::new(Tracking(&freed));
++        let len: usize = kani::any();
++        kani::assume((1..=4).contains(&len));
++        let layout = Layout::array::<u16>(len).unwrap();
++        let block = allocator.allocate(layout).unwrap();
++        assert_eq!(freed.get(), 0);
++        // SAFETY: block was allocated by this allocator and is freed once with its original layout.
++        unsafe { Allocator::deallocate(&allocator, block.cast(), layout) };
++        assert_eq!(freed.get(), len * size_of::<u16>());
++    }
++}

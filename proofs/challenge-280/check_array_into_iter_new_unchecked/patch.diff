@@ -1,0 +1,35 @@
+diff --git a/library/core/src/array/iter.rs b/library/core/src/array/iter.rs
+index 318b2af..5da3094 100644
+--- a/library/core/src/array/iter.rs
++++ b/library/core/src/array/iter.rs
+@@ -398,3 +398,30 @@ impl<T: fmt::Debug, const N: usize> fmt::Debug for IntoIter<T, N> {
+         self.unsize().fmt(f)
+     }
+ }
++
++#[cfg(kani)]
++mod verify_fv_array_into_iter_new_unchecked {
++    use super::*;
++    use crate::kani;
++
++    #[kani::proof]
++    #[kani::unwind(7)]
++    fn check_array_into_iter_new_unchecked() {
++        let values: [u32; 4] = kani::any();
++        let start: usize = kani::any();
++        let end: usize = kani::any();
++        kani::assume(start <= end && end <= values.len());
++
++        let mut buffer = [MaybeUninit::uninit(); 4];
++        for index in start..end {
++            buffer[index].write(values[index]);
++        }
++        // SAFETY: the canonical in-bounds range contains only slots written above.
++        let mut iter = unsafe { IntoIter::new_unchecked(buffer, start..end) };
++        assert_eq!(iter.len(), end - start);
++        for index in start..end {
++            assert_eq!(iter.next(), Some(values[index]));
++        }
++        assert_eq!(iter.next(), None);
++    }
++}

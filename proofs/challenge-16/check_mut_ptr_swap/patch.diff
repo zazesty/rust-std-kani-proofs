@@ -1,0 +1,41 @@
+diff --git a/library/core/src/ptr/mut_ptr.rs b/library/core/src/ptr/mut_ptr.rs
+index 7660587..9714e2b 100644
+--- a/library/core/src/ptr/mut_ptr.rs
++++ b/library/core/src/ptr/mut_ptr.rs
+@@ -3198,3 +3198,36 @@ mod verify {
+     //     }
+     // }
+ }
++
++#[cfg(kani)]
++mod verify_fv_mut_ptr_swap {
++    use crate::kani;
++
++    #[kani::proof]
++    #[kani::unwind(8)]
++    fn check_mut_ptr_swap() {
++        let original: [u8; 5] = kani::any();
++        let mut data = original;
++        let left: usize = kani::any();
++        let right: usize = kani::any();
++        kani::assume(left <= 3 && right <= 3);
++
++        let base = data.as_mut_ptr();
++        let x = base.wrapping_add(left).cast::<[u8; 2]>();
++        let y = base.wrapping_add(right).cast::<[u8; 2]>();
++        // SAFETY: both ranges lie within one allocation, use byte alignment, and are derived from
++        // the same raw pointer, so an overlapping region is writable through either pointer.
++        unsafe { x.swap(y) };
++
++        for index in 0..data.len() {
++            let expected = if (right..right + 2).contains(&index) {
++                original[left + (index - right)]
++            } else if (left..left + 2).contains(&index) {
++                original[right + (index - left)]
++            } else {
++                original[index]
++            };
++            assert_eq!(data[index], expected);
++        }
++    }
++}

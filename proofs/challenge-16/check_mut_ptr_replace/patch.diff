@@ -1,0 +1,41 @@
+diff --git a/library/core/src/ptr/mut_ptr.rs b/library/core/src/ptr/mut_ptr.rs
+index 7660587..88cc643 100644
+--- a/library/core/src/ptr/mut_ptr.rs
++++ b/library/core/src/ptr/mut_ptr.rs
+@@ -3198,3 +3198,36 @@ mod verify {
+     //     }
+     // }
+ }
++
++#[cfg(kani)]
++mod verify_fv_mut_ptr_replace {
++    use crate::kani;
++
++    #[kani::proof]
++    fn check_mut_ptr_replace() {
++        use crate::cell::Cell;
++
++        struct Item<'a>(&'a Cell<u8>, u16);
++        impl Drop for Item<'_> {
++            fn drop(&mut self) {
++                self.0.set(self.0.get() + 1);
++            }
++        }
++
++        let old_drops = Cell::new(0);
++        let new_drops = Cell::new(0);
++        let [before, after]: [u16; 2] = kani::any();
++        let mut slot = Item(&old_drops, before);
++        let ptr = &raw mut slot;
++        // SAFETY: the pointer addresses the live, aligned, exclusively accessible slot.
++        let replaced = unsafe { ptr.replace(Item(&new_drops, after)) };
++        assert_eq!(replaced.1, before);
++        assert_eq!(slot.1, after);
++        assert_eq!((old_drops.get(), new_drops.get()), (0, 0));
++
++        drop(replaced);
++        assert_eq!((old_drops.get(), new_drops.get()), (1, 0));
++        drop(slot);
++        assert_eq!((old_drops.get(), new_drops.get()), (1, 1));
++    }
++}

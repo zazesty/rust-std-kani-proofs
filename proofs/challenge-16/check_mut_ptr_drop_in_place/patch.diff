@@ -1,0 +1,40 @@
+diff --git a/library/core/src/ptr/mut_ptr.rs b/library/core/src/ptr/mut_ptr.rs
+index 7660587..73c7761 100644
+--- a/library/core/src/ptr/mut_ptr.rs
++++ b/library/core/src/ptr/mut_ptr.rs
+@@ -3198,3 +3198,35 @@ mod verify {
+     //     }
+     // }
+ }
++
++#[cfg(kani)]
++mod verify_fv_mut_ptr_drop_in_place {
++    use super::*;
++    use crate::kani;
++
++    #[kani::proof]
++    fn check_mut_ptr_drop_in_place() {
++        use crate::cell::Cell;
++        use crate::mem::ManuallyDrop;
++
++        struct Tracked<'a> {
++            events: &'a Cell<(u8, u16)>,
++            value: u16,
++        }
++
++        impl Drop for Tracked<'_> {
++            fn drop(&mut self) {
++                let (count, _) = self.events.get();
++                self.events.set((count + 1, self.value));
++            }
++        }
++
++        let events = Cell::new((0, 0));
++        let value: u16 = kani::any();
++        let mut live = ManuallyDrop::new(Tracked { events: &events, value });
++        let ptr = &raw mut *live;
++        // SAFETY: ptr points to a live, aligned Tracked and ManuallyDrop suppresses a second drop.
++        unsafe { ptr.drop_in_place() };
++        assert_eq!(events.get(), (1, value));
++    }
++}

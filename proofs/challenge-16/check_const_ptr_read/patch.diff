@@ -1,0 +1,25 @@
+diff --git a/library/core/src/ptr/const_ptr.rs b/library/core/src/ptr/const_ptr.rs
+index fcad677..b8034a6 100644
+--- a/library/core/src/ptr/const_ptr.rs
++++ b/library/core/src/ptr/const_ptr.rs
+@@ -2796,3 +2796,20 @@ mod verify {
+     //     }
+     // }
+ }
++
++#[cfg(kani)]
++mod verify_fv_const_ptr_read {
++    use crate::kani;
++
++    #[kani::proof]
++    fn check_const_ptr_read() {
++        let original: [u32; 4] = kani::any();
++        let index: usize = kani::any();
++        kani::assume(index < original.len());
++
++        let ptr = original.as_ptr().wrapping_add(index);
++        // SAFETY: the pointer is aligned, in bounds, and refers to an initialized u32.
++        let copied = unsafe { ptr.read() };
++        assert_eq!(copied, original[index]);
++    }
++}

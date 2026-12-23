@@ -1,0 +1,39 @@
+diff --git a/library/core/src/slice/cmp.rs b/library/core/src/slice/cmp.rs
+index 3abf75c..1e58147 100644
+--- a/library/core/src/slice/cmp.rs
++++ b/library/core/src/slice/cmp.rs
+@@ -399,3 +399,34 @@ macro_rules! impl_slice_contains {
+ }
+ 
+ impl_slice_contains!(u16, u32, u64, i16, i32, i64, f32, f64, usize, isize, char);
++
++#[cfg(kani)]
++mod verify_fv_slice_equal_same_length_elementwise {
++    use super::*;
++    use crate::kani;
++
++    #[kani::proof]
++    #[kani::unwind(7)]
++    fn check_slice_equal_same_length_elementwise() {
++        struct Key(u8);
++
++        impl PartialEq<u16> for Key {
++            fn eq(&self, other: &u16) -> bool {
++                u16::from(self.0) == *other
++            }
++        }
++
++        let fields: [u8; 4] = kani::any();
++        let lhs = fields.map(Key);
++        let rhs: [u16; 4] = kani::any();
++        let len: usize = kani::any();
++        kani::assume(len <= lhs.len());
++
++        // SAFETY: both arrays have at least len initialized elements.
++        let result = unsafe { <Key as SlicePartialEq<u16>>::equal_same_length(
++            lhs.as_ptr(), rhs.as_ptr(), len,
++        ) };
++        let expected = (0..len).all(|index| u16::from(fields[index]) == rhs[index]);
++        assert_eq!(result, expected);
++    }
++}

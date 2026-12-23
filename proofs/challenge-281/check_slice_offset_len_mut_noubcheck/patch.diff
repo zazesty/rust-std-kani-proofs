@@ -1,0 +1,45 @@
+diff --git a/library/core/src/slice/index.rs b/library/core/src/slice/index.rs
+index 522603c..62a099c 100644
+--- a/library/core/src/slice/index.rs
++++ b/library/core/src/slice/index.rs
+@@ -1069,3 +1069,40 @@ unsafe impl<T> SliceIndex<[T]> for (ops::Bound<usize>, ops::Bound<usize>) {
+         into_slice_range(slice.len(), self).index_mut(slice)
+     }
+ }
++
++#[cfg(kani)]
++mod verify_fv_slice_offset_len_mut_noubcheck {
++    use super::*;
++    use crate::kani;
++
++    #[kani::proof]
++    #[kani::unwind(8)]
++    fn check_slice_offset_len_mut_noubcheck() {
++        let original: [u16; 5] = kani::any();
++        let mut data = original;
++        let offset: usize = kani::any();
++        let len: usize = kani::any();
++        let replacement: u16 = kani::any();
++        kani::assume(offset <= data.len() && len <= data.len() - offset);
++
++        let expected_address = data.as_mut_ptr().wrapping_add(offset);
++        // SAFETY: the slice is exclusively borrowed and the entire output range is in bounds.
++        let output = unsafe { get_offset_len_mut_noubcheck(&mut data[..], offset, len) };
++        assert_eq!(output.len(), len);
++        assert_eq!(output.cast::<u16>(), expected_address);
++        // SAFETY: the checked address and length match the exclusively borrowed range.
++        let output = unsafe { &mut *output };
++        for index in 0..len {
++            assert_eq!(output[index], original[offset + index]);
++        }
++        output.fill(replacement);
++        for index in 0..data.len() {
++            let expected = if (offset..offset + len).contains(&index) {
++                replacement
++            } else {
++                original[index]
++            };
++            assert_eq!(data[index], expected);
++        }
++    }
++}

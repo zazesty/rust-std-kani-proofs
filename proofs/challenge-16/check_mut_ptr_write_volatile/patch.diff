@@ -1,0 +1,31 @@
+diff --git a/library/core/src/ptr/mut_ptr.rs b/library/core/src/ptr/mut_ptr.rs
+index 7660587..f124ad7 100644
+--- a/library/core/src/ptr/mut_ptr.rs
++++ b/library/core/src/ptr/mut_ptr.rs
+@@ -3198,3 +3198,26 @@ mod verify {
+     //     }
+     // }
+ }
++
++#[cfg(kani)]
++mod verify_fv_mut_ptr_write_volatile {
++    use crate::kani;
++
++    #[kani::proof]
++    #[kani::unwind(7)]
++    fn check_mut_ptr_write_volatile() {
++        let original: [u32; 4] = kani::any();
++        let mut data = original;
++        let index: usize = kani::any();
++        let value: u32 = kani::any();
++        kani::assume(index < data.len());
++
++        let ptr = data.as_mut_ptr().wrapping_add(index);
++        // SAFETY: ptr points to an aligned writable u32 slot in a live Rust allocation.
++        unsafe { ptr.write_volatile(value) };
++        for slot in 0..data.len() {
++            let expected = if slot == index { value } else { original[slot] };
++            assert_eq!(data[slot], expected);
++        }
++    }
++}

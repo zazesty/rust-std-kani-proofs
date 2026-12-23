@@ -1,0 +1,35 @@
+diff --git a/library/core/src/slice/index.rs b/library/core/src/slice/index.rs
+index 522603c..e47f7d2 100644
+--- a/library/core/src/slice/index.rs
++++ b/library/core/src/slice/index.rs
+@@ -1069,3 +1069,30 @@ unsafe impl<T> SliceIndex<[T]> for (ops::Bound<usize>, ops::Bound<usize>) {
+         into_slice_range(slice.len(), self).index_mut(slice)
+     }
+ }
++
++#[cfg(kani)]
++mod verify_fv_slice_offset_len_noubcheck {
++    use super::*;
++    use crate::kani;
++
++    #[kani::proof]
++    #[kani::unwind(7)]
++    fn check_slice_offset_len_noubcheck() {
++        let data: [u16; 5] = kani::any();
++        let offset: usize = kani::any();
++        let len: usize = kani::any();
++        kani::assume(offset <= data.len() && len <= data.len() - offset);
++
++        let input = &data[..];
++        let expected_address = input.as_ptr().wrapping_add(offset);
++        // SAFETY: the resulting range is within the live input slice.
++        let output = unsafe { get_offset_len_noubcheck(input, offset, len) };
++        assert_eq!(output.len(), len);
++        assert_eq!(output.cast::<u16>(), expected_address);
++        // SAFETY: the checked address and length match the initialized input range.
++        let output = unsafe { &*output };
++        for index in 0..len {
++            assert_eq!(output[index], data[offset + index]);
++        }
++    }
++}

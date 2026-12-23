@@ -1,0 +1,39 @@
+diff --git a/library/core/src/ptr/mut_ptr.rs b/library/core/src/ptr/mut_ptr.rs
+index 7660587..59b7f66 100644
+--- a/library/core/src/ptr/mut_ptr.rs
++++ b/library/core/src/ptr/mut_ptr.rs
+@@ -3198,3 +3198,34 @@ mod verify {
+     //     }
+     // }
+ }
++
++#[cfg(kani)]
++mod verify_fv_mut_ptr_write_bytes {
++    use crate::kani;
++
++    #[kani::proof]
++    #[kani::unwind(12)]
++    fn check_mut_ptr_write_bytes() {
++        let initial: [u8; 5] = kani::any();
++        let mut data = initial;
++        let start: usize = kani::any();
++        let count: usize = kani::any();
++        let byte: u8 = kani::any();
++        kani::assume(start <= data.len() && count <= data.len() - start);
++
++        // SAFETY: the destination addresses count aligned slots in the same allocation.
++        unsafe {
++            data.as_mut_ptr()
++                .wrapping_add(start)
++                .write_bytes(byte, count)
++        };
++        for index in 0..data.len() {
++            let expected = if (start..start + count).contains(&index) {
++                byte
++            } else {
++                initial[index]
++            };
++            assert_eq!(data[index], expected);
++        }
++    }
++}

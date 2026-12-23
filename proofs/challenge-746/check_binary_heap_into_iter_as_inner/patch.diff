@@ -1,0 +1,36 @@
+diff --git a/library/alloc/src/collections/binary_heap/mod.rs b/library/alloc/src/collections/binary_heap/mod.rs
+index 2c69b40..e3deaf3 100644
+--- a/library/alloc/src/collections/binary_heap/mod.rs
++++ b/library/alloc/src/collections/binary_heap/mod.rs
+@@ -2085,3 +2085,31 @@ impl<'a, T: 'a + Ord + Copy, A: Allocator> Extend<&'a T> for BinaryHeap<T, A> {
+         self.reserve(additional);
+     }
+ }
++
++#[cfg(kani)]
++mod verify_fv_binary_heap_into_iter_as_inner {
++    use super::*;
++    use core::kani;
++
++    #[kani::proof]
++    #[kani::unwind(5)]
++    fn check_binary_heap_into_iter_as_inner() {
++        let [a, b]: [u8; 2] = kani::any();
++        let advance: bool = kani::any();
++        let low = a.min(b);
++        let high = a.max(b);
++        // SAFETY: the larger element is the root, so the vector is a max-heap.
++        let heap = unsafe { BinaryHeap::from_raw_vec(Vec::from([high, low])) };
++        let mut iter = heap.into_iter();
++        if advance {
++            assert_eq!(iter.next(), Some(high));
++        }
++
++        let address = &raw mut iter;
++        // SAFETY: the caller borrows the source without replacing it.
++        let source = unsafe { SourceIter::as_inner(&mut iter) };
++        assert!(core::ptr::eq(source, address));
++        assert_eq!(source.len(), if advance { 1 } else { 2 });
++        assert_eq!(source.next(), Some(if advance { low } else { high }));
++    }
++}

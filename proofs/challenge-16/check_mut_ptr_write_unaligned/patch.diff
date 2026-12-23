@@ -1,0 +1,38 @@
+diff --git a/library/core/src/ptr/mut_ptr.rs b/library/core/src/ptr/mut_ptr.rs
+index 7660587..8e3a7ba 100644
+--- a/library/core/src/ptr/mut_ptr.rs
++++ b/library/core/src/ptr/mut_ptr.rs
+@@ -3198,3 +3198,33 @@ mod verify {
+     //     }
+     // }
+ }
++
++#[cfg(kani)]
++mod verify_fv_mut_ptr_write_unaligned {
++    use crate::kani;
++
++    #[kani::proof]
++    #[kani::unwind(10)]
++    fn check_mut_ptr_write_unaligned() {
++        #[repr(align(4))]
++        struct Aligned([u8; 8]);
++
++        let initial: [u8; 8] = kani::any();
++        let mut bytes = Aligned(initial);
++        let offset: usize = kani::any();
++        let value: u32 = kani::any();
++        kani::assume(offset <= 4);
++        let ptr = bytes.0.as_mut_ptr().wrapping_add(offset).cast::<u32>();
++        // SAFETY: the pointer has four writable bytes and write_unaligned has no alignment requirement.
++        unsafe { ptr.write_unaligned(value) };
++        let encoded = value.to_ne_bytes();
++        for index in 0..initial.len() {
++            let expected = if (offset..offset + encoded.len()).contains(&index) {
++                encoded[index - offset]
++            } else {
++                initial[index]
++            };
++            assert_eq!(bytes.0[index], expected);
++        }
++    }
++}

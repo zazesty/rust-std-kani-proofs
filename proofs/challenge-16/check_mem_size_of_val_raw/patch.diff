@@ -1,0 +1,27 @@
+diff --git a/library/core/src/mem/mod.rs b/library/core/src/mem/mod.rs
+index 099737b..a6841c3 100644
+--- a/library/core/src/mem/mod.rs
++++ b/library/core/src/mem/mod.rs
+@@ -2048,3 +2048,22 @@ mod verify {
+     check_align_of_val_raw_slice_for!(check_align_of_val_raw_slice_u32, u32);
+     check_align_of_val_raw_slice_for!(check_align_of_val_raw_slice_i64, i64);
+ }
++
++#[cfg(kani)]
++mod verify_fv_mem_size_of_val_raw {
++    use super::*;
++    use crate::kani;
++
++    #[kani::proof]
++    fn check_mem_size_of_val_raw() {
++        let count: usize = kani::any();
++        kani::assume(count <= (isize::MAX as usize) / size_of::<u16>());
++        let ptr = crate::ptr::slice_from_raw_parts(crate::ptr::null::<u16>(), count);
++        // SAFETY: the raw slice is used for its metadata, and its byte size fits in isize.
++        assert_eq!(unsafe { size_of_val_raw(ptr) }, count * size_of::<u16>());
++
++        let sized = crate::ptr::null::<[u16; 3]>();
++        // SAFETY: the pointee has a statically known size.
++        assert_eq!(unsafe { size_of_val_raw(sized) }, 3 * size_of::<u16>());
++    }
++}

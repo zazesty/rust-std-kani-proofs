@@ -1,0 +1,28 @@
+diff --git a/library/core/src/iter/range.rs b/library/core/src/iter/range.rs
+index 5cd9161..10127c8 100644
+--- a/library/core/src/iter/range.rs
++++ b/library/core/src/iter/range.rs
+@@ -1705,3 +1705,23 @@ unsafe impl<A: TrustedStep> TrustedLen for ops::RangeInclusive<A> {}
+ 
+ #[stable(feature = "fused", since = "1.26.0")]
+ impl<A: Step> FusedIterator for ops::RangeInclusive<A> {}
++
++#[cfg(kani)]
++mod verify_fv_range_iterator_get_unchecked {
++    use crate::kani;
++
++    #[kani::proof]
++    fn check_range_iterator_get_unchecked() {
++        let start: u32 = kani::any();
++        let end: u32 = kani::any();
++        let index: usize = kani::any();
++        kani::assume(start < end && index < (end - start) as usize);
++        let mut iter = start..end;
++
++        // SAFETY: the index lies within this TrustedRandomAccess range.
++        let value = unsafe { iter.__iterator_get_unchecked(index) };
++        assert_eq!(value, start + index as u32);
++        assert_eq!(iter.start, start);
++        assert_eq!(iter.end, end);
++    }
++}

@@ -1,0 +1,39 @@
+diff --git a/library/alloc/src/rcs/arc.rs b/library/alloc/src/rcs/arc.rs
+index b76001e..73b8f64 100644
+--- a/library/alloc/src/rcs/arc.rs
++++ b/library/alloc/src/rcs/arc.rs
+@@ -5217,3 +5217,34 @@ impl<T: ?Sized + Allocator, A: Allocator> AllocatorNightly for Arc<T, A> {}
+ 
+ #[unstable(feature = "allocator_ext", issue = "163177", implied_by = "allocator_api")]
+ unsafe impl<T: Allocator + ?Sized, A: AllocatorClone> AllocatorClone for Arc<T, A> {}
++
++#[cfg(kani)]
++mod verify_fv_arc_allocator_shrink {
++    use super::*;
++    use core::kani;
++
++    #[kani::proof]
++    #[kani::unwind(8)]
++    fn check_arc_allocator_shrink() {
++        let allocator = Arc::new(Global);
++        let old_layout = Layout::new::<[u16; 2]>();
++        let new_layout = Layout::new::<u16>();
++        let block = allocator.allocate(old_layout).unwrap().cast::<u16>();
++        let first: u16 = kani::any();
++        // SAFETY: block is a live allocation of at least one u16.
++        unsafe { block.as_ptr().write(first) };
++        // SAFETY: the original allocation contains space for two u16 values.
++        unsafe { block.as_ptr().add(1).write(!first) };
++        // SAFETY: block came from allocator with old_layout, and new_layout satisfies the
++        // size and alignment requirements of shrink.
++        let resized =
++            unsafe { Allocator::shrink(&allocator, block.cast(), old_layout, new_layout) }.unwrap();
++        assert!(resized.len() >= new_layout.size());
++        assert!(resized.cast::<u16>().as_ptr().is_aligned());
++        // SAFETY: the original first u16 was initialized and lies in the preserved prefix.
++        assert_eq!(unsafe { resized.cast::<u16>().as_ptr().read() }, first);
++
++        // SAFETY: resized is still live and was returned by this allocator for new_layout.
++        unsafe { allocator.deallocate(resized.cast(), new_layout) };
++    }
++}

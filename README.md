@@ -5,32 +5,32 @@ Mechanically verified Kani proof harnesses and negative-control receipts for Rus
 ## Scoreboard
 
 <!-- SCOREBOARD:START -->
-- **Harnesses proved safe:** 168
-- **Unsafe functions covered:** 166
+- **Harnesses proved safe:** 208
+- **Unsafe functions covered:** 206
 - **Challenges touched:** 14
 
 | Date | Challenge | Crate::Fn | Harness | Unsafe | Kani (s) | Peak RSS (MB) |
 |---|---|---|---|---|---|---|
-| 2026-12-23 | #282 | `core::slice::iter::Windows::__iterator_get_unchecked` | `check_slice_windows_get_unchecked` | yes | 36.26 | 1778.2 |
-| 2026-12-23 | #282 | `core::slice::iter::RChunksMut::__iterator_get_unchecked` | `check_slice_rchunks_mut_get_unchecked` | yes | 37.2 | 1783.6 |
-| 2026-12-23 | #282 | `core::slice::iter::RChunks::__iterator_get_unchecked` | `check_slice_rchunks_get_unchecked` | yes | 37.37 | 1779.7 |
-| 2026-12-23 | #282 | `core::slice::iter::RChunksExactMut::__iterator_get_unchecked` | `check_slice_rchunks_exact_mut_get_unchecked` | yes | 37.36 | 1781.2 |
-| 2026-12-23 | #282 | `core::slice::iter::RChunksExact::__iterator_get_unchecked` | `check_slice_rchunks_exact_get_unchecked` | yes | 38.73 | 1779.8 |
-| 2026-12-23 | #282 | `core::slice::iter::IterMut::__iterator_get_unchecked` | `check_slice_iter_mut_get_unchecked` | yes | 36.84 | 1780.8 |
-| 2026-12-23 | #282 | `core::slice::iter::Iter::__iterator_get_unchecked` | `check_slice_iter_get_unchecked` | yes | 36.4 | 1781.4 |
-| 2026-12-23 | #281 | `core::slice::index::<ops::RangeToInclusive<usize> as SliceIndex<[T]>>::get_unchecked_mut` | `check_slice_index_range_to_inclusive_get_unchecked_mut` | yes | 36.28 | 1772.6 |
-| 2026-12-23 | #281 | `core::slice::index::<ops::RangeToInclusive<usize> as SliceIndex<[T]>>::get_unchecked` | `check_slice_index_range_to_inclusive_get_unchecked` | yes | 35.82 | 1772.7 |
-| 2026-12-23 | #281 | `core::slice::index::<ops::RangeTo<usize> as SliceIndex<[T]>>::get_unchecked_mut` | `check_slice_index_range_to_get_unchecked_mut` | yes | 37.62 | 1773.9 |
-| 2026-12-23 | #281 | `core::slice::index::<ops::RangeTo<usize> as SliceIndex<[T]>>::get_unchecked` | `check_slice_index_range_to_get_unchecked` | yes | 37.21 | 1775.3 |
-| 2026-12-23 | #281 | `core::slice::index::<ops::RangeInclusive<usize> as SliceIndex<[T]>>::get_unchecked_mut` | `check_slice_index_range_inclusive_get_unchecked_mut` | yes | 36.49 | 1775.0 |
-| 2026-12-23 | #281 | `core::slice::index::<ops::RangeInclusive<usize> as SliceIndex<[T]>>::get_unchecked` | `check_slice_index_range_inclusive_get_unchecked` | yes | 36.63 | 1773.1 |
-| 2026-12-23 | #281 | `core::slice::index::<ops::RangeFull as SliceIndex<[T]>>::get_unchecked_mut` | `check_slice_index_range_full_get_unchecked_mut` | yes | 35.94 | 1772.7 |
-| 2026-12-23 | #281 | `core::slice::index::<ops::RangeFull as SliceIndex<[T]>>::get_unchecked` | `check_slice_index_range_full_get_unchecked` | yes | 36.24 | 1771.2 |
-| 2026-12-23 | #281 | `core::slice::index::<ops::RangeFrom<usize> as SliceIndex<[T]>>::get_unchecked_mut` | `check_slice_index_range_from_get_unchecked_mut` | yes | 36.96 | 1774.5 |
-| 2026-12-23 | #281 | `core::slice::index::<ops::RangeFrom<usize> as SliceIndex<[T]>>::get_unchecked` | `check_slice_index_range_from_get_unchecked` | yes | 35.78 | 1774.6 |
-| 2026-12-23 | #281 | `core::slice::index::<ops::IndexRange as SliceIndex<[T]>>::get_unchecked_mut` | `check_slice_index_index_range_get_unchecked_mut` | yes | 36.58 | 1776.1 |
-| 2026-12-23 | #281 | `core::slice::index::<ops::IndexRange as SliceIndex<[T]>>::get_unchecked` | `check_slice_index_index_range_get_unchecked` | yes | 35.96 | 1777.9 |
-| 2026-12-23 | #281 | `core::slice::index::<(ops::Bound<usize>, ops::Bound<usize>) as SliceIndex<[T]>>::get_unchecked_mut` | `check_slice_index_bounds_get_unchecked_mut` | yes | 37.48 | 1776.8 |
+| 2026-12-23 | #285 | `alloc::<core::ops::Range<usize> as alloc::vec::in_place_collect::SpecInPlaceCollect<usize, core::ops::Range<usize>>>::collect_in_place` | `check_vec_collect_in_place_trusted_random_access` | yes | 36.79 | 1603.0 |
+| 2026-12-23 | #285 | `alloc::<I as alloc::vec::in_place_collect::SpecInPlaceCollect<T, I>>::collect_in_place` | `check_vec_collect_in_place_default` | yes | 37.42 | 1601.8 |
+| 2026-12-23 | #281 | `core::core::slice::index::get_offset_len_noubcheck` | `check_slice_offset_len_noubcheck` | yes | 36.26 | 1602.9 |
+| 2026-12-23 | #281 | `core::core::slice::index::get_offset_len_mut_noubcheck` | `check_slice_offset_len_mut_noubcheck` | yes | 42.58 | 1604.4 |
+| 2026-12-23 | #281 | `core::core::slice::cmp::<A as SlicePartialEq<B>>::equal_same_length (default)` | `check_slice_equal_same_length_elementwise` | yes | 38.09 | 1650.8 |
+| 2026-12-23 | #382 | `alloc::<alloc::rc::Rc<T, A> as core::alloc::Allocator>::shrink` | `check_rc_allocator_shrink` | yes | 34.95 | 1603.5 |
+| 2026-12-23 | #382 | `alloc::<alloc::rc::Rc<T, A> as core::alloc::Allocator>::grow_zeroed` | `check_rc_allocator_grow_zeroed` | yes | 34.7 | 1602.5 |
+| 2026-12-23 | #382 | `alloc::<alloc::rc::Rc<T, A> as core::alloc::Allocator>::grow` | `check_rc_allocator_grow` | yes | 35.64 | 1603.8 |
+| 2026-12-23 | #382 | `alloc::<alloc::rc::Rc<T, A> as core::alloc::Allocator>::deallocate` | `check_rc_allocator_deallocate` | yes | 35.89 | 1606.4 |
+| 2026-12-23 | #280 | `core::core::ops::Range<I>::__iterator_get_unchecked` | `check_range_iterator_get_unchecked` | yes | 32.72 | 1605.9 |
+| 2026-12-23 | #16 | `core::<*mut T>::write_volatile` | `check_mut_ptr_write_volatile` | yes | 33.22 | 1606.0 |
+| 2026-12-23 | #16 | `core::<*mut T>::write_unaligned` | `check_mut_ptr_write_unaligned` | yes | 33.15 | 1603.8 |
+| 2026-12-23 | #16 | `core::<*mut T>::write_bytes` | `check_mut_ptr_write_bytes` | yes | 33.55 | 1605.0 |
+| 2026-12-23 | #16 | `core::<*mut T>::write` | `check_mut_ptr_write` | yes | 33.59 | 1608.2 |
+| 2026-12-23 | #16 | `core::<*mut T>::swap` | `check_mut_ptr_swap` | yes | 33.75 | 1608.7 |
+| 2026-12-23 | #16 | `core::<*mut T>::replace` | `check_mut_ptr_replace` | yes | 33.39 | 1605.4 |
+| 2026-12-23 | #16 | `core::<*mut T>::read_volatile` | `check_mut_ptr_read_volatile` | yes | 33.71 | 1606.5 |
+| 2026-12-23 | #16 | `core::<*mut T>::read_unaligned` | `check_mut_ptr_read_unaligned` | yes | 32.87 | 1602.3 |
+| 2026-12-23 | #16 | `core::<*mut T>::read` | `check_mut_ptr_read` | yes | 32.97 | 1608.1 |
+| 2026-12-23 | #16 | `core::<*mut T>::drop_in_place` | `check_mut_ptr_drop_in_place` | yes | 36.76 | 1602.2 |
 <!-- SCOREBOARD:END -->
 
 ## Verification & Anti-Cheat Contract

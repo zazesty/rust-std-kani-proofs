@@ -1,0 +1,42 @@
+diff --git a/library/core/src/ptr/const_ptr.rs b/library/core/src/ptr/const_ptr.rs
+index fcad677..f3789dc 100644
+--- a/library/core/src/ptr/const_ptr.rs
++++ b/library/core/src/ptr/const_ptr.rs
+@@ -2796,3 +2796,37 @@ mod verify {
+     //     }
+     // }
+ }
++
++#[cfg(kani)]
++mod verify_fv_const_ptr_copy_to_nonoverlapping {
++    use super::*;
++    use crate::kani;
++
++    #[kani::proof]
++    #[kani::unwind(7)]
++    fn check_const_ptr_copy_to_nonoverlapping() {
++        let original_source: [bool; 4] = kani::any();
++        let source = original_source;
++        let initial: [bool; 4] = kani::any();
++        let mut dest = initial;
++        let from: usize = kani::any();
++        let to: usize = kani::any();
++        let count: usize = kani::any();
++        kani::assume(from <= source.len() && to <= dest.len());
++        kani::assume(count <= source.len() - from && count <= dest.len() - to);
++
++        let src_ptr = source.as_ptr().wrapping_add(from);
++        let dst_ptr = dest.as_mut_ptr().wrapping_add(to);
++        // SAFETY: the ranges are in bounds in separate live arrays.
++        unsafe { src_ptr.copy_to_nonoverlapping(dst_ptr, count) };
++        for index in 0..dest.len() {
++            let expected = if (to..to + count).contains(&index) {
++                original_source[from + index - to]
++            } else {
++                initial[index]
++            };
++            assert_eq!(dest[index], expected);
++            assert_eq!(source[index], original_source[index]);
++        }
++    }
++}
