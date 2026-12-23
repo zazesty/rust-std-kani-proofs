@@ -1,0 +1,39 @@
+diff --git a/library/alloc/src/collections/btree/navigate.rs b/library/alloc/src/collections/btree/navigate.rs
+index d0a87cf..b53887a 100644
+--- a/library/alloc/src/collections/btree/navigate.rs
++++ b/library/alloc/src/collections/btree/navigate.rs
+@@ -919,3 +919,34 @@ impl<K, V> NodeRef<marker::Dying, K, V, marker::LeafOrInternal> {
+         }
+     }
+ }
++
++#[cfg(kani)]
++mod verify_fv_lazy_immut_next_back_unchecked {
++    use super::NodeRef;
++    use crate::alloc::Global;
++    use core::kani;
++
++    #[kani::proof]
++    #[kani::unwind(4)]
++    fn check_btree_lazy_immut_next_back_unchecked() {
++        let [first, last]: [u16; 2] = kani::any();
++        let mut leaf = NodeRef::new_leaf(Global);
++        let mut node = leaf.borrow_mut();
++        node.push(1u8, first);
++        node.push(3u8, last);
++        let root = leaf.forget_type();
++
++        {
++            let mut cursor = root.reborrow().full_range();
++            // SAFETY: The leaf contains two initialized entries and the cursor starts at the endpoint.
++            let (key_a, val_a) = unsafe { cursor.next_back_unchecked() };
++            // SAFETY: One entry remains in this direction, distinct from the first.
++            let (key_b, val_b) = unsafe { cursor.next_back_unchecked() };
++            assert_eq!((*key_a, *key_b), (3, 1));
++            assert_eq!((*val_a, *val_b), (last, first));
++        }
++
++        // SAFETY: This is the only node and the key and value types have no destructors.
++        assert!(unsafe { root.into_dying().deallocate_and_ascend(Global) }.is_none());
++    }
++}

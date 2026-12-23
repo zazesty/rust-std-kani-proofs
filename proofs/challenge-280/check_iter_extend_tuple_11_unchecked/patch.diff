@@ -1,0 +1,99 @@
+diff --git a/library/core/src/iter/traits/collect.rs b/library/core/src/iter/traits/collect.rs
+index cf79cea..c3fa14c 100644
+--- a/library/core/src/iter/traits/collect.rs
++++ b/library/core/src/iter/traits/collect.rs
+@@ -729,3 +729,94 @@ impl_extend_tuple!(
+     (K, ExK, 10),
+     (L, ExL, 11)
+ );
++
++#[cfg(kani)]
++mod verify_fv_extend_tuple_11_unchecked {
++    use crate::kani;
++
++    #[derive(Default)]
++    struct Slot {
++        value: Option<u16>,
++        reserved: usize,
++    }
++
++    impl Extend<u16> for Slot {
++        fn extend<I: IntoIterator<Item = u16>>(&mut self, iter: I) {
++            for value in iter {
++                assert!(self.value.replace(value).is_none());
++            }
++        }
++
++        fn extend_reserve(&mut self, additional: usize) {
++            assert!(additional <= usize::from(self.value.is_none()));
++            self.reserved = additional;
++        }
++
++        unsafe fn extend_one_unchecked(&mut self, item: u16) {
++            assert_eq!(self.reserved, 1);
++            self.extend_one(item);
++            self.reserved = 0;
++        }
++    }
++
++    #[kani::proof]
++    #[kani::unwind(3)]
++    fn check_iter_extend_tuple_11_unchecked() {
++        let [
++            value_0,
++            value_1,
++            value_2,
++            value_3,
++            value_4,
++            value_5,
++            value_6,
++            value_7,
++            value_8,
++            value_9,
++            value_10,
++        ]: [u16; 11] = kani::any();
++        let mut slots = (
++            Slot::default(),
++            Slot::default(),
++            Slot::default(),
++            Slot::default(),
++            Slot::default(),
++            Slot::default(),
++            Slot::default(),
++            Slot::default(),
++            Slot::default(),
++            Slot::default(),
++            Slot::default(),
++        );
++        slots.extend_reserve(1);
++        // SAFETY: Every tuple component reserved one slot for the incoming item.
++        unsafe {
++            slots.extend_one_unchecked((
++                value_0, value_1, value_2, value_3, value_4, value_5, value_6, value_7, value_8,
++                value_9, value_10,
++            ))
++        };
++        assert_eq!(slots.0.value, Some(value_0));
++        assert_eq!(slots.0.reserved, 0);
++        assert_eq!(slots.1.value, Some(value_1));
++        assert_eq!(slots.1.reserved, 0);
++        assert_eq!(slots.2.value, Some(value_2));
++        assert_eq!(slots.2.reserved, 0);
++        assert_eq!(slots.3.value, Some(value_3));
++        assert_eq!(slots.3.reserved, 0);
++        assert_eq!(slots.4.value, Some(value_4));
++        assert_eq!(slots.4.reserved, 0);
++        assert_eq!(slots.5.value, Some(value_5));
++        assert_eq!(slots.5.reserved, 0);
++        assert_eq!(slots.6.value, Some(value_6));
++        assert_eq!(slots.6.reserved, 0);
++        assert_eq!(slots.7.value, Some(value_7));
++        assert_eq!(slots.7.reserved, 0);
++        assert_eq!(slots.8.value, Some(value_8));
++        assert_eq!(slots.8.reserved, 0);
++        assert_eq!(slots.9.value, Some(value_9));
++        assert_eq!(slots.9.reserved, 0);
++        assert_eq!(slots.10.value, Some(value_10));
++        assert_eq!(slots.10.reserved, 0);
++    }
++}

@@ -1,0 +1,37 @@
+diff --git a/library/alloc/src/collections/btree/navigate.rs b/library/alloc/src/collections/btree/navigate.rs
+index d0a87cf..bf12540 100644
+--- a/library/alloc/src/collections/btree/navigate.rs
++++ b/library/alloc/src/collections/btree/navigate.rs
+@@ -919,3 +919,32 @@ impl<K, V> NodeRef<marker::Dying, K, V, marker::LeafOrInternal> {
+         }
+     }
+ }
++
++#[cfg(kani)]
++mod verify_fv_leaf_handle_deallocating_next_back_unchecked {
++    use super::NodeRef;
++    use crate::alloc::Global;
++    use core::kani;
++
++    #[kani::proof]
++    #[kani::unwind(8)]
++    fn check_btree_leaf_handle_deallocating_next_back_unchecked() {
++        let [left, middle, right]: [u16; 3] = kani::any();
++        let mut left_leaf = NodeRef::new_leaf(Global);
++        left_leaf.borrow_mut().push(1u8, left);
++        let mut right_leaf = NodeRef::new_leaf(Global);
++        right_leaf.borrow_mut().push(5u8, right);
++        let mut root = left_leaf.forget_type();
++        root.push_internal_level(Global)
++            .push(3u8, middle, right_leaf.forget_type());
++
++        let mut edge = root.into_dying().last_leaf_edge();
++        for expected in [(1u8, left), (3, middle), (5, right)].into_iter().rev() {
++            // SAFETY: Each step has a distinct unconsumed entry in the backward direction.
++            let kv = unsafe { edge.deallocating_next_back_unchecked(Global) };
++            // SAFETY: The entry remains live until the next step. Consume its handle now.
++            assert_eq!(unsafe { kv.into_key_val() }, expected);
++        }
++        edge.deallocating_end(Global);
++    }
++}

@@ -1,0 +1,36 @@
+diff --git a/library/core/src/iter/traits/collect.rs b/library/core/src/iter/traits/collect.rs
+index cf79cea..3f20e29 100644
+--- a/library/core/src/iter/traits/collect.rs
++++ b/library/core/src/iter/traits/collect.rs
+@@ -729,3 +729,31 @@ impl_extend_tuple!(
+     (K, ExK, 10),
+     (L, ExL, 11)
+ );
++
++#[cfg(kani)]
++mod verify_fv_extend_default_unchecked {
++    use crate::kani;
++
++    #[derive(Default)]
++    struct Slot {
++        value: Option<u16>,
++    }
++
++    impl Extend<u16> for Slot {
++        fn extend<I: IntoIterator<Item = u16>>(&mut self, iter: I) {
++            for value in iter {
++                assert!(self.value.replace(value).is_none());
++            }
++        }
++    }
++
++    #[kani::proof]
++    #[kani::unwind(3)]
++    fn check_iter_extend_default_unchecked() {
++        let value: u16 = kani::any();
++        let mut slot = Slot::default();
++        // SAFETY: The empty collector has capacity for exactly one item.
++        unsafe { slot.extend_one_unchecked(value) };
++        assert_eq!(slot.value, Some(value));
++    }
++}

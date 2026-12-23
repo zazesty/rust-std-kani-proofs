@@ -1,0 +1,32 @@
+diff --git a/library/alloc/src/ffi/c_str.rs b/library/alloc/src/ffi/c_str.rs
+index d13808e..b16a635 100644
+--- a/library/alloc/src/ffi/c_str.rs
++++ b/library/alloc/src/ffi/c_str.rs
+@@ -1316,3 +1316,27 @@ impl core::error::Error for IntoStringError {
+         Some(&self.error)
+     }
+ }
++
++#[cfg(kani)]
++mod verify_fv_cstring_internal_from_vec_unchecked {
++    use super::{CString, Vec};
++    use core::kani;
++
++    #[kani::proof]
++    #[kani::unwind(9)]
++    fn check_cstring_internal_from_vec_unchecked() {
++        // Bound the input length, with arbitrary non-NUL bytes in the prefix.
++        let bytes: [u8; 3] = kani::any();
++        kani::assume(bytes[0] != 0 && bytes[1] != 0 && bytes[2] != 0);
++        let len = kani::any_where::<usize, _>(|len| *len <= bytes.len());
++        let spare = kani::any_where::<usize, _>(|spare| *spare <= 2);
++        let mut vec = Vec::with_capacity(len + spare);
++        vec.extend_from_slice(&bytes[..len]);
++        // SAFETY: every byte of the vector was constrained to be nonzero.
++        let c_string = unsafe { CString::_from_vec_unchecked(vec) };
++        assert_eq!(c_string.as_bytes(), &bytes[..len]);
++        let terminated = c_string.as_bytes_with_nul();
++        assert_eq!(terminated.len(), len + 1);
++        assert_eq!(terminated[len], 0);
++    }
++}
