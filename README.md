@@ -5,12 +5,14 @@ Mechanically verified Kani proof harnesses and negative-control receipts for Rus
 ## Scoreboard
 
 <!-- SCOREBOARD:START -->
-- **Harnesses proved safe:** 365
-- **Unsafe functions covered:** 363
+- **Harnesses proved safe:** 367
+- **Unsafe functions covered:** 365
 - **Challenges touched:** 16
 
 | Date | Challenge | Crate::Fn | Harness | Unsafe | Kani (s) | Peak RSS (MB) |
 |---|---|---|---|---|---|---|
+| 2026-12-23 | #83 | `core::intrinsics::atomic_store::<u32, ORD, true>` | `check_intrinsic_atomic_store_volatile_u32` | yes | 34.3 | 1605.6 |
+| 2026-12-23 | #83 | `core::intrinsics::atomic_load::<u32, ORD, true>` | `check_intrinsic_atomic_load_volatile_u32` | yes | 35.99 | 1604.7 |
 | 2026-12-23 | #280 | `core::iter::traits::collect::<(C0, C1, C2, C3, C4, C5, C6, C7, C8, C9, C10, C11) as Extend<(T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11)>>::extend_one_unchecked` | `check_iter_extend_twelve_tuple_unchecked` | yes | 33.99 | 1608.3 |
 | 2026-12-23 | #280 | `core::iter::traits::collect::<(C0, C1, C2, C3, C4, C5, C6, C7, C8) as Extend<(T0, T1, T2, T3, T4, T5, T6, T7, T8)>>::extend_one_unchecked` | `check_iter_extend_tuple_9_unchecked` | yes | 35.09 | 1608.1 |
 | 2026-12-23 | #280 | `core::iter::traits::collect::<(C0, C1, C2, C3, C4, C5, C6, C7) as Extend<(T0, T1, T2, T3, T4, T5, T6, T7)>>::extend_one_unchecked` | `check_iter_extend_tuple_8_unchecked` | yes | 33.29 | 1608.3 |
@@ -29,8 +31,6 @@ Mechanically verified Kani proof harnesses and negative-control receipts for Rus
 | 2026-12-23 | #77 | `alloc::collections::btree::navigate::Handle<NodeRef<Immut, Leaf>, Edge>::next_unchecked` | `check_btree_leaf_handle_immut_next_unchecked` | yes | 34.37 | 1604.2 |
 | 2026-12-23 | #77 | `alloc::collections::btree::navigate::Handle<NodeRef<Immut, Leaf>, Edge>::next_back_unchecked` | `check_btree_leaf_handle_immut_next_back_unchecked` | yes | 36.35 | 1606.0 |
 | 2026-12-23 | #77 | `alloc::collections::btree::navigate::Handle<NodeRef<Dying, Leaf>, Edge>::deallocating_next_unchecked` | `check_btree_leaf_handle_deallocating_next_unchecked` | yes | 48.09 | 1759.7 |
-| 2026-12-23 | #77 | `alloc::collections::btree::navigate::Handle<NodeRef<Dying, Leaf>, Edge>::deallocating_next_back_unchecked` | `check_btree_leaf_handle_deallocating_next_back_unchecked` | yes | 52.81 | 2056.1 |
-| 2026-12-23 | #77 | `alloc::collections::btree::navigate::LazyLeafRange<Immut>::next_unchecked` | `check_btree_lazy_immut_next_unchecked` | yes | 36.35 | 1600.4 |
 <!-- SCOREBOARD:END -->
 
 ## Verification & Anti-Cheat Contract

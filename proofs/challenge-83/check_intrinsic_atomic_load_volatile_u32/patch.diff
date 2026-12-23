@@ -1,0 +1,33 @@
+diff --git a/library/core/src/intrinsics/mod.rs b/library/core/src/intrinsics/mod.rs
+index 30a1851..4c84ecb 100644
+--- a/library/core/src/intrinsics/mod.rs
++++ b/library/core/src/intrinsics/mod.rs
+@@ -5098,3 +5098,28 @@ mod verify {
+ pub fn return_address() -> *const () {
+     core::ptr::null()
+ }
++
++#[cfg(kani)]
++mod verify_fv_intrinsic_atomic_load_volatile_u32 {
++    use super::{AtomicOrdering, atomic_load};
++    use crate::kani;
++
++    #[kani::proof]
++    fn check_intrinsic_atomic_load_volatile_u32() {
++        let values: [u32; 2] = kani::any();
++        let index = usize::from(kani::any::<bool>());
++        let ordering: u8 = kani::any();
++        kani::assume(ordering < 3);
++        let ptr = &raw const values[index];
++
++        // SAFETY: The pointer refers to an initialized, aligned u32 with no concurrent accesses.
++        let result = unsafe {
++            match ordering {
++                0 => atomic_load::<u32, { AtomicOrdering::Relaxed }, true>(ptr),
++                1 => atomic_load::<u32, { AtomicOrdering::Acquire }, true>(ptr),
++                _ => atomic_load::<u32, { AtomicOrdering::SeqCst }, true>(ptr),
++            }
++        };
++        assert_eq!(result, values[index]);
++    }
++}
