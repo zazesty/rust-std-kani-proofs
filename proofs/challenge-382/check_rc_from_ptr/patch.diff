@@ -1,0 +1,35 @@
+diff --git a/library/alloc/src/rcs/rc.rs b/library/alloc/src/rcs/rc.rs
+index 1874441..1fdb730 100644
+--- a/library/alloc/src/rcs/rc.rs
++++ b/library/alloc/src/rcs/rc.rs
+@@ -4858,3 +4858,30 @@ impl<T: ?Sized + Allocator, A: Allocator> AllocatorNightly for Rc<T, A> {}
+ 
+ #[unstable(feature = "allocator_ext", issue = "163177", implied_by = "allocator_api")]
+ unsafe impl<T: Allocator + ?Sized, A: AllocatorClone> AllocatorClone for Rc<T, A> {}
++
++#[cfg(all(kani, not(no_global_oom_handling)))]
++mod fv_rc_from_ptr {
++    use super::Rc;
++    use core::kani;
++
++    #[kani::proof]
++    #[kani::unwind(8)]
++    fn check_rc_from_ptr() {
++        let value: u16 = kani::any();
++        let initial: Rc<[u16]> = Rc::new([value, 9]);
++        let payload = Rc::as_ptr(&initial);
++        let weak = Rc::downgrade(&initial);
++        let (inner, _allocator) = Rc::into_inner_with_allocator(initial);
++        // SAFETY: The original allocation is still live and this transfers its ownership once.
++        let restored = unsafe { Rc::from_ptr(inner.as_ptr()) };
++
++        assert!(core::ptr::eq(Rc::as_ptr(&restored), payload));
++        assert_eq!(restored.len(), 2);
++        assert_eq!(restored[0], value);
++        assert_eq!(restored[1], 9);
++        assert_eq!(Rc::strong_count(&restored), 1);
++        assert_eq!(Rc::weak_count(&restored), 1);
++        drop(restored);
++        assert!(weak.upgrade().is_none());
++    }
++}

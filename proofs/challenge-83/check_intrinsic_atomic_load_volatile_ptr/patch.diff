@@ -1,0 +1,41 @@
+diff --git a/library/core/src/intrinsics/mod.rs b/library/core/src/intrinsics/mod.rs
+index 30a1851..b8967ca 100644
+--- a/library/core/src/intrinsics/mod.rs
++++ b/library/core/src/intrinsics/mod.rs
+@@ -5098,3 +5098,36 @@ mod verify {
+ pub fn return_address() -> *const () {
+     core::ptr::null()
+ }
++
++#[cfg(all(kani, target_has_atomic = "ptr"))]
++mod fv_intrinsic_atomic_load_volatile_ptr {
++    use super::{AtomicOrdering, atomic_load};
++    use crate::{kani, ptr};
++
++    #[kani::proof]
++    fn check_intrinsic_atomic_load_volatile_ptr() {
++        let mut value: u16 = kani::any();
++        let expected_value = value;
++        let expected = if kani::any() { &raw mut value } else { ptr::null_mut() };
++        let mut slot = expected;
++        let address = &raw mut slot;
++
++        // SAFETY: The initialized pointer slot has pointer alignment and
++        // no other thread or operation accesses it during the load.
++        let loaded = unsafe {
++            if kani::any() {
++                atomic_load::<_, { AtomicOrdering::Relaxed }, true>(address)
++            } else if kani::any() {
++                atomic_load::<_, { AtomicOrdering::Acquire }, true>(address)
++            } else {
++                atomic_load::<_, { AtomicOrdering::SeqCst }, true>(address)
++            }
++        };
++        assert_eq!(loaded, expected);
++        assert_eq!(slot, expected);
++        if !expected.is_null() {
++            // SAFETY: The load preserves the stored pointer to the live value.
++            assert_eq!(unsafe { loaded.read() }, expected_value);
++        }
++    }
++}

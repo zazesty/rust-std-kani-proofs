@@ -1,0 +1,35 @@
+diff --git a/library/alloc/src/rcs/arc.rs b/library/alloc/src/rcs/arc.rs
+index b76001e..eb726f2 100644
+--- a/library/alloc/src/rcs/arc.rs
++++ b/library/alloc/src/rcs/arc.rs
+@@ -5217,3 +5217,30 @@ impl<T: ?Sized + Allocator, A: Allocator> AllocatorNightly for Arc<T, A> {}
+ 
+ #[unstable(feature = "allocator_ext", issue = "163177", implied_by = "allocator_api")]
+ unsafe impl<T: Allocator + ?Sized, A: AllocatorClone> AllocatorClone for Arc<T, A> {}
++
++#[cfg(all(kani, not(no_global_oom_handling)))]
++mod fv_arc_from_ptr_in {
++    use super::Arc;
++    use core::kani;
++
++    #[kani::proof]
++    #[kani::unwind(8)]
++    fn check_arc_from_ptr_in() {
++        let value: u16 = kani::any();
++        let initial: Arc<[u16]> = Arc::new([value, 9]);
++        let payload = Arc::as_ptr(&initial);
++        let weak = Arc::downgrade(&initial);
++        let (inner, allocator) = Arc::into_inner_with_allocator(initial);
++        // SAFETY: The original allocation is still live and this transfers its ownership once.
++        let restored = unsafe { Arc::from_ptr_in(inner.as_ptr(), allocator) };
++
++        assert!(core::ptr::eq(Arc::as_ptr(&restored), payload));
++        assert_eq!(restored.len(), 2);
++        assert_eq!(restored[0], value);
++        assert_eq!(restored[1], 9);
++        assert_eq!(Arc::strong_count(&restored), 1);
++        assert_eq!(Arc::weak_count(&restored), 1);
++        drop(restored);
++        assert!(weak.upgrade().is_none());
++    }
++}

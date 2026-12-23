@@ -1,0 +1,44 @@
+diff --git a/library/core/src/array/mod.rs b/library/core/src/array/mod.rs
+index 205c281..9da3e3b 100644
+--- a/library/core/src/array/mod.rs
++++ b/library/core/src/array/mod.rs
+@@ -1239,3 +1239,39 @@ fn iter_next_chunk_back_erased<T>(
+     mem::forget(guard);
+     Ok(())
+ }
++
++#[cfg(kani)]
++mod fv_array_guard_push_unchecked {
++    use super::Guard;
++    use crate::kani;
++    use crate::mem::MaybeUninit;
++
++    #[kani::proof]
++    #[kani::unwind(6)]
++    fn check_array_guard_push_unchecked() {
++        let before: [u16; 4] = kani::any();
++        let value: u16 = kani::any();
++        let initialized: usize = kani::any();
++        kani::assume(initialized < before.len());
++        let mut buffer = before.map(MaybeUninit::new);
++        let mut guard = Guard {
++            array_mut: &mut buffer,
++            initialized,
++        };
++
++        // SAFETY: The tracked slots are initialized and there is at least one free slot.
++        unsafe { guard.push_unchecked(value) };
++        assert_eq!(guard.initialized, initialized + 1);
++        drop(guard);
++
++        for index in 0..buffer.len() {
++            let expected = if index == initialized {
++                value
++            } else {
++                before[index]
++            };
++            // SAFETY: All slots held initialized u16 values, and dropping a u16 is a no-op.
++            assert_eq!(unsafe { buffer[index].assume_init() }, expected);
++        }
++    }
++}

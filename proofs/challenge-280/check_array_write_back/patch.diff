@@ -1,0 +1,41 @@
+diff --git a/library/core/src/array/mod.rs b/library/core/src/array/mod.rs
+index 205c281..aa5430e 100644
+--- a/library/core/src/array/mod.rs
++++ b/library/core/src/array/mod.rs
+@@ -1239,3 +1239,36 @@ fn iter_next_chunk_back_erased<T>(
+     mem::forget(guard);
+     Ok(())
+ }
++
++#[cfg(kani)]
++mod fv_array_write_back {
++    use super::write_back;
++    use crate::kani;
++    use crate::mem::MaybeUninit;
++
++    #[kani::proof]
++    #[kani::unwind(6)]
++    fn check_array_write_back() {
++        let source: [u16; 4] = kani::any();
++        let untouched: [u16; 4] = kani::any();
++        let count: usize = kani::any();
++        kani::assume(count < source.len());
++        let mut target = untouched.map(MaybeUninit::new);
++        let mut iter = source.into_iter();
++
++        // SAFETY: There are four elements available and fewer than four slots to fill.
++        unsafe { write_back(&mut target, &mut iter, count) };
++
++        for index in 0..target.len() {
++            let expected = if index >= 4 - count {
++                source[index]
++            } else {
++                untouched[index]
++            };
++            // SAFETY: All slots were initialized before the call.
++            assert_eq!(unsafe { target[index].assume_init() }, expected);
++        }
++        assert_eq!(iter.len(), source.len() - count);
++        assert_eq!(iter.next_back(), Some(source[3 - count]));
++    }
++}

@@ -1,0 +1,28 @@
+diff --git a/library/core/src/ptr/const_ptr.rs b/library/core/src/ptr/const_ptr.rs
+index fcad677..4668d38 100644
+--- a/library/core/src/ptr/const_ptr.rs
++++ b/library/core/src/ptr/const_ptr.rs
+@@ -2796,3 +2796,23 @@ mod verify {
+     //     }
+     // }
+ }
++
++#[cfg(kani)]
++mod fv_byte_offset_from_unsigned {
++    use crate::kani;
++    #[kani::proof]
++    fn check_const_ptr_byte_offset_from_unsigned() {
++        let array = [0u32; 4];
++        let base = array.as_ptr();
++        let start: usize = kani::any();
++        let end: usize = kani::any();
++        kani::assume(start <= end && end <= array.len());
++        let first = super::super::slice_from_raw_parts(base.wrapping_add(start), 4 - start);
++        let last = super::super::slice_from_raw_parts(base.wrapping_add(end), 4 - end);
++
++        // SAFETY: The pointers refer to the same array or its one-past location,
++        // and the end is at or after the start.
++        let offset = unsafe { last.byte_offset_from_unsigned(first) };
++        assert_eq!(offset, (end - start) * crate::mem::size_of::<u32>());
++    }
++}

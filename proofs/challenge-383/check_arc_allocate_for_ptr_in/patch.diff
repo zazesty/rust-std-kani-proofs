@@ -1,0 +1,43 @@
+diff --git a/library/alloc/src/rcs/arc.rs b/library/alloc/src/rcs/arc.rs
+index b76001e..9a41c97 100644
+--- a/library/alloc/src/rcs/arc.rs
++++ b/library/alloc/src/rcs/arc.rs
+@@ -5217,3 +5217,38 @@ impl<T: ?Sized + Allocator, A: Allocator> AllocatorNightly for Arc<T, A> {}
+ 
+ #[unstable(feature = "allocator_ext", issue = "163177", implied_by = "allocator_api")]
+ unsafe impl<T: Allocator + ?Sized, A: AllocatorClone> AllocatorClone for Arc<T, A> {}
++
++#[cfg(all(kani, not(no_global_oom_handling)))]
++mod fv_arc_allocate_for_ptr_in {
++    use super::{Arc, Global};
++    use core::kani;
++
++    #[kani::proof]
++    #[kani::unwind(6)]
++    fn check_arc_allocate_for_ptr_in() {
++        let backing: [u32; 3] = kani::any();
++        let len: usize = kani::any();
++        kani::assume(len <= backing.len());
++        let input = &backing[..len];
++        let allocator = &Global;
++
++        // SAFETY: The slice length has a representable allocation layout.
++        let ptr = unsafe { Arc::<[u32], _>::allocate_for_ptr_in(input, &allocator) };
++        assert_eq!(core::ptr::metadata(ptr), len);
++        // SAFETY: The header is initialized and the payload has space for len elements.
++        let result = unsafe {
++            let data = (&raw mut (*ptr).data).cast::<u32>();
++            for (index, &value) in input.iter().enumerate() {
++                data.add(index).write(value);
++            }
++            Arc::from_ptr_in(ptr, allocator)
++        };
++
++        assert_eq!(result.len(), input.len());
++        for index in 0..len {
++            assert_eq!(result[index], input[index]);
++        }
++        assert_eq!(Arc::strong_count(&result), 1);
++        assert_eq!(Arc::weak_count(&result), 0);
++    }
++}

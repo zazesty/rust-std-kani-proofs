@@ -1,0 +1,36 @@
+diff --git a/library/alloc/src/rcs/arc.rs b/library/alloc/src/rcs/arc.rs
+index b76001e..12fd371 100644
+--- a/library/alloc/src/rcs/arc.rs
++++ b/library/alloc/src/rcs/arc.rs
+@@ -5217,3 +5217,31 @@ impl<T: ?Sized + Allocator, A: Allocator> AllocatorNightly for Arc<T, A> {}
+ 
+ #[unstable(feature = "allocator_ext", issue = "163177", implied_by = "allocator_api")]
+ unsafe impl<T: Allocator + ?Sized, A: AllocatorClone> AllocatorClone for Arc<T, A> {}
++
++#[cfg(all(kani, not(no_global_oom_handling)))]
++mod fv_unique_arc_from_inner_in {
++    use super::{Arc, UniqueArc};
++    use core::kani;
++
++    #[kani::proof]
++    #[kani::unwind(8)]
++    fn check_unique_arc_from_inner_in() {
++        let value: u16 = kani::any();
++        let initial = UniqueArc::new(value);
++        let payload = UniqueArc::as_ptr(&initial);
++        let weak = UniqueArc::downgrade(&initial);
++        assert!(weak.upgrade().is_none());
++        let (inner, allocator) = UniqueArc::into_inner_with_allocator(initial);
++        // SAFETY: The original allocation is still live and this transfers its ownership once.
++        let restored = unsafe { UniqueArc::from_inner_in(inner, allocator) };
++
++        assert!(core::ptr::eq(UniqueArc::as_ptr(&restored), payload));
++        assert_eq!(*restored, value);
++        let arc = UniqueArc::into_arc(restored);
++        assert_eq!(Arc::strong_count(&arc), 1);
++        assert_eq!(Arc::weak_count(&arc), 1);
++        assert_eq!(*weak.upgrade().unwrap(), value);
++        drop(arc);
++        assert!(weak.upgrade().is_none());
++    }
++}

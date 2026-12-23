@@ -1,0 +1,43 @@
+diff --git a/library/core/src/intrinsics/mod.rs b/library/core/src/intrinsics/mod.rs
+index 30a1851..4f26d6a 100644
+--- a/library/core/src/intrinsics/mod.rs
++++ b/library/core/src/intrinsics/mod.rs
+@@ -5098,3 +5098,38 @@ mod verify {
+ pub fn return_address() -> *const () {
+     core::ptr::null()
+ }
++
++#[cfg(all(kani, target_has_atomic = "ptr"))]
++mod fv_intrinsic_atomic_store_volatile_ptr {
++    use super::{AtomicOrdering, atomic_store};
++    use crate::{kani, ptr};
++
++    #[kani::proof]
++    fn check_intrinsic_atomic_store_volatile_ptr() {
++        let mut old_value: u16 = kani::any();
++        let mut new_value: u16 = kani::any();
++        let expected_value = new_value;
++        let old = &raw mut old_value;
++        let new = if kani::any() { &raw mut new_value } else { ptr::null_mut() };
++        let mut slots = [old; 2];
++        let index = usize::from(kani::any::<bool>());
++        let destination = &raw mut slots[index];
++
++        // SAFETY: The initialized slot is writable, aligned and exclusively accessed.
++        unsafe {
++            if kani::any() {
++                atomic_store::<_, { AtomicOrdering::Relaxed }, true>(destination, new);
++            } else if kani::any() {
++                atomic_store::<_, { AtomicOrdering::Release }, true>(destination, new);
++            } else {
++                atomic_store::<_, { AtomicOrdering::SeqCst }, true>(destination, new);
++            }
++        }
++        assert_eq!(slots[index], new);
++        assert_eq!(slots[1 - index], old);
++        if !new.is_null() {
++            // SAFETY: The store writes the pointer to the live new value verbatim.
++            assert_eq!(unsafe { slots[index].read() }, expected_value);
++        }
++    }
++}
