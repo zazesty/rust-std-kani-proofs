@@ -1,0 +1,62 @@
+diff --git a/library/core/src/iter/adapters/flatten.rs b/library/core/src/iter/adapters/flatten.rs
+index 7e3c69e..c8b8c75 100644
+--- a/library/core/src/iter/adapters/flatten.rs
++++ b/library/core/src/iter/adapters/flatten.rs
+@@ -954,3 +954,57 @@ where
+         }
+     }
+ }
++
++#[cfg(kani)]
++mod verify_flatten_as_inner {
++    use crate::iter::{FusedIterator, SourceIter, TrustedFused};
++    use crate::kani;
++    use crate::slice::Iter;
++
++    struct SliceSource<'a>(Iter<'a, [u8; 2]>);
++
++    impl<'a> Iterator for SliceSource<'a> {
++        type Item = &'a [u8; 2];
++
++        fn next(&mut self) -> Option<Self::Item> {
++            self.0.next()
++        }
++    }
++
++    impl FusedIterator for SliceSource<'_> {}
++
++    // SAFETY: Fusedness is independent of the borrowed slice's lifetime.
++    unsafe impl TrustedFused for SliceSource<'_> {}
++
++    // SAFETY: Every call borrows the same source field.
++    unsafe impl<'a> SourceIter for SliceSource<'a> {
++        type Source = Iter<'a, [u8; 2]>;
++
++        unsafe fn as_inner(&mut self) -> &mut Self::Source {
++            &mut self.0
++        }
++    }
++
++    #[kani::proof]
++    #[kani::unwind(8)]
++    fn check_flatten_as_inner() {
++        let values: [[u8; 2]; 3] = kani::any();
++        let len = kani::any_where(|len: &usize| *len <= values.len());
++        let input = &values[..len];
++        let source = SliceSource(input.iter());
++        let mut iter = source.flatten();
++
++        // SAFETY: The returned source is neither replaced nor extracted.
++        let before = unsafe { SourceIter::as_inner(&mut iter) };
++        assert_eq!(before.as_slice(), input);
++        let source_addr = before as *mut _;
++
++        let first = input.first();
++        assert_eq!(iter.next(), first.map(|pair| &pair[0]));
++        // SAFETY: Only iteration changed the source, and the borrow is temporary.
++        let after = unsafe { SourceIter::as_inner(&mut iter) };
++        assert_eq!(source_addr, after as *mut _);
++        assert_eq!(after.as_slice(), &input[len.min(1)..]);
++        assert_eq!(iter.next(), first.map(|pair| &pair[1]));
++    }
++}

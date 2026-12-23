@@ -1,0 +1,25 @@
+{
+  "verified": true,
+  "harness_name": "check_generic_shunt_as_inner",
+  "source_relpath": "library/core/src/iter/adapters/mod.rs",
+  "integrity": {
+    "ok": true,
+    "errors": [],
+    "files": [
+      "library/core/src/iter/adapters/mod.rs"
+    ],
+    "harnesses": [
+      "check_generic_shunt_as_inner"
+    ],
+    "touches_unsafe": true
+  },
+  "kani_seconds": 40.56,
+  "peak_rss_mb": 1827.1,
+  "neg_control_passed": true,
+  "neg_control_seconds": 39.21,
+  "upstream_commit": "d515b96d0bfd704d74569791b340ea0e5ba96176",
+  "kani_commit": "a45968896249b9b7b2547fa73a1550a4822883a5",
+  "error": "",
+  "output_tail": "",
+  "kani_harness": "iter::adapters::verify_generic_shunt_as_inner::check_generic_shunt_as_inner"
+}

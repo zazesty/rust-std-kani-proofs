@@ -1,0 +1,33 @@
+diff --git a/library/alloc/src/collections/vec_deque/iter.rs b/library/alloc/src/collections/vec_deque/iter.rs
+index 49b7707..197f522 100644
+--- a/library/alloc/src/collections/vec_deque/iter.rs
++++ b/library/alloc/src/collections/vec_deque/iter.rs
+@@ -236,3 +236,28 @@ unsafe impl<T> TrustedRandomAccess for Iter<'_, T> {}
+ unsafe impl<T> TrustedRandomAccessNoCoerce for Iter<'_, T> {
+     const MAY_HAVE_SIDE_EFFECT: bool = false;
+ }
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_get_unchecked {
++    use core::kani;
++
++    use super::Iter;
++
++    #[kani::proof]
++    #[kani::unwind(7)]
++    fn check_vec_deque_iter_get_unchecked() {
++        let original: [u16; 5] = kani::any();
++        let len = kani::any_where(|len: &usize| (1..=original.len()).contains(len));
++        let split = kani::any_where(|split: &usize| *split < len);
++        let index = kani::any_where(|index: &usize| *index < len);
++        let physical = (split + index) % len;
++        // The logical order of a full ring starts at the physical split.
++        let (left, right) = original[..len].split_at(split);
++        let mut iter = Iter::new(right.iter(), left.iter());
++        // SAFETY: The index is in bounds, and this is the only unchecked access.
++        let item = unsafe { iter.__iterator_get_unchecked(index) };
++        assert_eq!(*item, original[physical]);
++        assert_eq!(iter.size_hint(), (len, Some(len)));
++    }
++}

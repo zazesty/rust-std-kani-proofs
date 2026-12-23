@@ -1,0 +1,55 @@
+diff --git a/library/alloc/src/collections/vec_deque/splice.rs b/library/alloc/src/collections/vec_deque/splice.rs
+index b1fd67d..22e5d03 100644
+--- a/library/alloc/src/collections/vec_deque/splice.rs
++++ b/library/alloc/src/collections/vec_deque/splice.rs
+@@ -200,3 +200,50 @@ impl<T, A: Allocator> Drain<'_, T, A> {
+         self.drain_len += additional;
+     }
+ }
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_splice_fill {
++    use core::kani;
++
++    use crate::collections::VecDeque;
++
++    #[kani::proof]
++    #[kani::unwind(9)]
++    fn check_vec_deque_splice_fill() {
++        let values: [u16; 4] = kani::any();
++        let replacements: [u16; 4] = kani::any();
++        let offset = kani::any_where(|offset: &usize| *offset < values.len());
++        let start = kani::any_where(|start: &usize| *start < values.len());
++        let end = kani::any_where(|end: &usize| (start..values.len()).contains(end));
++        let replacement_len = kani::any_where(|len: &usize| *len <= replacements.len());
++        let mut deque = VecDeque::from(values);
++        deque.rotate_left(offset);
++        let mut drain = deque.drain(start..end);
++        for _ in start..end {
++            assert!(drain.next().is_some());
++        }
++
++        let mut replacement = replacements[..replacement_len].iter().copied();
++        let inserted = (end - start).min(replacement_len);
++        // SAFETY: Every slot in the drained range has been vacated, and the
++        // deque's original initialized range lies within its original capacity.
++        let filled = unsafe { drain.fill(&mut replacement) };
++        assert_eq!(filled, replacement_len >= end - start);
++        assert_eq!(drain.drain_len, end - start - inserted);
++        assert_eq!(replacement.len(), replacement_len - inserted);
++        drop(drain);
++
++        assert_eq!(deque.len(), values.len() - (end - start) + inserted);
++        for index in 0..deque.len() {
++            let expected = if index < start {
++                values[(offset + index) % values.len()]
++            } else if index < start + inserted {
++                replacements[index - start]
++            } else {
++                values[(offset + index + end - start - inserted) % values.len()]
++            };
++            assert_eq!(deque[index], expected);
++        }
++    }
++}

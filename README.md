@@ -5,32 +5,32 @@ Mechanically verified Kani proof harnesses and negative-control receipts for Rus
 ## Scoreboard
 
 <!-- SCOREBOARD:START -->
-- **Harnesses proved safe:** 41
-- **Unsafe functions covered:** 39
-- **Challenges touched:** 9
+- **Harnesses proved safe:** 72
+- **Unsafe functions covered:** 70
+- **Challenges touched:** 11
 
 | Date | Challenge | Crate::Fn | Harness | Unsafe | Kani (s) | Peak RSS (MB) |
 |---|---|---|---|---|---|---|
-| 2026-12-22 | #284 | `alloc::vec::Vec::try_append_elements` | `check_vec_try_append_elements` | yes | 67.57 | 2535.5 |
-| 2026-12-23 | #284 | `alloc::vec::<Vec<T> as Extend<&T>>::extend_one_unchecked` | `check_vec_extend_ref_one_unchecked` | yes | 41.35 | 1603.5 |
-| 2026-12-22 | #284 | `alloc::vec::<Vec<T> as Extend<T>>::extend_one_unchecked` | `check_vec_extend_one_unchecked` | yes | 42.55 | 1602.1 |
-| 2026-12-23 | #286 | `alloc::collections::vec_deque::VecDeque::spec_prepend_from_within` | `check_vec_deque_spec_prepend_from_within` | yes | 77.13 | 1600.4 |
-| 2026-12-23 | #286 | `alloc::collections::vec_deque::VecDeque::spec_prepend_from_within` | `check_vec_deque_spec_prepend_copy_from_within` | yes | 57.52 | 1603.1 |
-| 2026-12-23 | #286 | `alloc::collections::vec_deque::VecDeque::spec_extend_from_within` | `check_vec_deque_spec_extend_from_within` | yes | 61.87 | 1602.4 |
-| 2026-12-23 | #286 | `alloc::collections::vec_deque::VecDeque::spec_extend_from_within` | `check_vec_deque_spec_extend_clone_from_within` | yes | 69.54 | 1601.8 |
-| 2026-12-22 | #286 | `alloc::collections::vec_deque::VecDeque::nonoverlapping_ranges` | `check_vec_deque_nonoverlapping_ranges` | yes | 41.81 | 1601.1 |
-| 2026-12-23 | #286 | `alloc::collections::vec_deque::<VecDeque<T> as Extend<&T>>::extend_one_unchecked` | `check_vec_deque_extend_ref_one_unchecked` | yes | 40.45 | 1599.2 |
-| 2026-12-23 | #286 | `alloc::collections::vec_deque::<VecDeque<T> as Extend<T>>::extend_one_unchecked` | `check_vec_deque_extend_one_unchecked` | yes | 40.6 | 1602.1 |
-| 2026-12-22 | #286 | `alloc::collections::vec_deque::VecDeque::copy_slice_reversed` | `check_vec_deque_copy_slice_reversed` | yes | 46.59 | 1602.4 |
-| 2026-12-23 | #280 | `core::iter::adapters::Peekable::as_inner` | `check_peekable_as_inner` | yes | 39.95 | 1778.1 |
-| 2026-12-23 | #16 | `core::intrinsics::slice_get_unchecked` | `check_intrinsic_slice_get_unchecked` | yes | 36.71 | 1606.0 |
-| 2026-12-23 | #280 | `core::iter::adapters::Fuse::as_inner` | `check_fuse_as_inner` | yes | 41.05 | 1773.9 |
-| 2026-12-23 | #83 | `core::sync::atomic::AtomicUsize::store_volatile` | `check_atomic_usize_store_volatile` | yes | 35.37 | 1601.2 |
-| 2026-12-23 | #83 | `core::sync::atomic::AtomicUsize::load_volatile` | `check_atomic_usize_load_volatile` | yes | 34.37 | 1605.3 |
-| 2026-12-23 | #83 | `core::sync::atomic::AtomicU8::store_volatile` | `check_atomic_u8_store_volatile` | yes | 34.58 | 1601.5 |
-| 2026-12-23 | #83 | `core::sync::atomic::AtomicU8::load_volatile` | `check_atomic_u8_load_volatile` | yes | 35.31 | 1601.8 |
-| 2026-12-23 | #83 | `core::sync::atomic::AtomicU64::store_volatile` | `check_atomic_u64_store_volatile` | yes | 35.66 | 1603.2 |
-| 2026-12-23 | #83 | `core::sync::atomic::AtomicU64::load_volatile` | `check_atomic_u64_load_volatile` | yes | 35.92 | 1605.6 |
+| 2026-12-23 | #280 | `core::iter::Zip::as_inner` | `check_zip_as_inner` | yes | 36.48 | 1777.2 |
+| 2026-12-23 | #285 | `alloc::vec::IntoIter::as_inner` | `check_vec_into_iter_as_inner` | yes | 50.87 | 1792.3 |
+| 2026-12-23 | #286 | `alloc::collections::vec_deque::Drain::move_tail` | `check_vec_deque_splice_move_tail` | yes | 40.69 | 1602.4 |
+| 2026-12-23 | #286 | `alloc::collections::vec_deque::Drain::fill` | `check_vec_deque_splice_fill` | yes | 69.84 | 1600.7 |
+| 2026-12-23 | #286 | `alloc::collections::vec_deque::spec_extend::prepend_reversed` | `check_vec_deque_prepend_reversed` | yes | 66.08 | 1600.6 |
+| 2026-12-23 | #286 | `alloc::collections::vec_deque::spec_extend::prepend` | `check_vec_deque_prepend` | yes | 50.77 | 1604.4 |
+| 2026-12-23 | #286 | `alloc::collections::vec_deque::IterMut::__iterator_get_unchecked` | `check_vec_deque_iter_mut_get_unchecked` | yes | 36.77 | 1600.9 |
+| 2026-12-23 | #286 | `alloc::collections::vec_deque::Iter::__iterator_get_unchecked` | `check_vec_deque_iter_get_unchecked` | yes | 36.28 | 1602.7 |
+| 2026-12-23 | #286 | `alloc::collections::vec_deque::Drain::new` | `check_vec_deque_drain_new` | yes | 61.06 | 1601.7 |
+| 2026-12-23 | #286 | `alloc::collections::vec_deque::Drain::as_slices` | `check_vec_deque_drain_as_slices` | yes | 60.25 | 1601.2 |
+| 2026-12-23 | #280 | `core::iter::TakeWhile::as_inner` | `check_take_while_as_inner` | yes | 36.82 | 1774.3 |
+| 2026-12-23 | #280 | `core::iter::Take::as_inner` | `check_take_as_inner` | yes | 36.18 | 1776.0 |
+| 2026-12-23 | #279 | `core::str::validations::next_code_point_reverse` | `check_str_next_code_point_reverse` | yes | 36.42 | 1789.1 |
+| 2026-12-23 | #279 | `core::str::validations::next_code_point` | `check_str_next_code_point` | yes | 44.83 | 1787.8 |
+| 2026-12-23 | #280 | `core::iter::SkipWhile::as_inner` | `check_skip_while_as_inner` | yes | 36.65 | 1775.9 |
+| 2026-12-23 | #280 | `core::iter::Skip::as_inner` | `check_skip_as_inner` | yes | 37.24 | 1776.3 |
+| 2026-12-23 | #280 | `core::iter::Scan::as_inner` | `check_scan_as_inner` | yes | 38.97 | 1775.5 |
+| 2026-12-23 | #280 | `core::iter::MapWhile::as_inner` | `check_map_while_as_inner` | yes | 36.4 | 1776.7 |
+| 2026-12-23 | #280 | `core::iter::Map::as_inner` | `check_map_as_inner` | yes | 35.62 | 1774.5 |
+| 2026-12-23 | #280 | `core::iter::Inspect::as_inner` | `check_inspect_as_inner` | yes | 35.77 | 1775.7 |
 <!-- SCOREBOARD:END -->
 
 ## Verification & Anti-Cheat Contract

@@ -1,0 +1,49 @@
+diff --git a/library/alloc/src/collections/vec_deque/splice.rs b/library/alloc/src/collections/vec_deque/splice.rs
+index b1fd67d..58e4dc7 100644
+--- a/library/alloc/src/collections/vec_deque/splice.rs
++++ b/library/alloc/src/collections/vec_deque/splice.rs
+@@ -200,3 +200,44 @@ impl<T, A: Allocator> Drain<'_, T, A> {
+         self.drain_len += additional;
+     }
+ }
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_splice_move_tail {
++    use core::kani;
++
++    use crate::collections::VecDeque;
++
++    #[kani::proof]
++    #[kani::unwind(8)]
++    fn check_vec_deque_splice_move_tail() {
++        let contents: [u16; 4] = kani::any();
++        let inserted: [u16; 3] = kani::any();
++        let mut deque = VecDeque::from([0u16; 6]);
++        deque.truncate(4);
++        deque.as_mut_slices().0.copy_from_slice(&contents);
++        let mut drain = deque.drain(1..2);
++        assert_eq!(drain.next(), Some(contents[1]));
++
++        // SAFETY: The live drain owns the deque exclusively, the removed
++        // slot is vacant, and two additional slots are available.
++        unsafe { drain.move_tail(2) };
++        assert_eq!(drain.drain_len, 3);
++        assert_eq!(drain.tail_len, 2);
++        // SAFETY: The drained range now has three vacant slots.
++        assert!(unsafe { drain.fill(&mut inserted.into_iter()) });
++        drop(drain);
++
++        assert_eq!(deque.len(), 6);
++        for (actual, expected) in deque.iter().zip([
++            contents[0],
++            inserted[0],
++            inserted[1],
++            inserted[2],
++            contents[2],
++            contents[3],
++        ]) {
++            assert_eq!(*actual, expected);
++        }
++    }
++}

@@ -1,0 +1,25 @@
+{
+  "verified": true,
+  "harness_name": "check_enumerate_as_inner",
+  "source_relpath": "library/core/src/iter/adapters/enumerate.rs",
+  "integrity": {
+    "ok": true,
+    "errors": [],
+    "files": [
+      "library/core/src/iter/adapters/enumerate.rs"
+    ],
+    "harnesses": [
+      "check_enumerate_as_inner"
+    ],
+    "touches_unsafe": true
+  },
+  "kani_seconds": 36.75,
+  "peak_rss_mb": 1775.8,
+  "neg_control_passed": true,
+  "neg_control_seconds": 35.56,
+  "upstream_commit": "d515b96d0bfd704d74569791b340ea0e5ba96176",
+  "kani_commit": "a45968896249b9b7b2547fa73a1550a4822883a5",
+  "error": "",
+  "output_tail": "",
+  "kani_harness": "iter::adapters::enumerate::verify_as_inner::check_enumerate_as_inner"
+}

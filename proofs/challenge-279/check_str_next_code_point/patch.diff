@@ -1,0 +1,46 @@
+diff --git a/library/core/src/str/validations.rs b/library/core/src/str/validations.rs
+index a5d5bf3..2e331fc 100644
+--- a/library/core/src/str/validations.rs
++++ b/library/core/src/str/validations.rs
+@@ -310,3 +310,41 @@ pub mod verify {
+         }
+     }
+ }
++
++#[cfg(kani)]
++mod verify_next_code_point {
++    use super::next_code_point;
++    use crate::kani;
++
++    #[kani::proof]
++    #[kani::unwind(10)]
++    fn check_str_next_code_point() {
++        let mut data = [0u8; 8];
++        let (first, width) = if kani::any() {
++            // A surrogate is encoded as three bytes in WTF-8.
++            let surrogate = kani::any_where(|cp: &u32| (0xd800..=0xdfff).contains(cp));
++            data[0] = 0xed;
++            data[1] = 0x80 | ((surrogate >> 6) & 0x3f) as u8;
++            data[2] = 0x80 | (surrogate & 0x3f) as u8;
++            (surrogate, 3)
++        } else {
++            let scalar: char = kani::any();
++            (scalar as u32, scalar.encode_utf8(&mut data[..4]).len())
++        };
++        let suffix: Option<char> = kani::any();
++        let suffix_width = suffix.map_or(0, |ch| ch.encode_utf8(&mut data[width..]).len());
++        let nonempty: bool = kani::any();
++        let len = if nonempty { width + suffix_width } else { 0 };
++        let split = kani::any_where(|split: &usize| *split <= len);
++        let mut iter = data[..split].iter().chain(&data[split..len]);
++
++        // SAFETY: The entire chain contains a canonical WTF-8 code point and
++        // possibly a Unicode scalar, or is empty. The split preserves byte order.
++        assert_eq!(
++            unsafe { next_code_point(&mut iter) },
++            nonempty.then_some(first)
++        );
++        let consumed = if nonempty { width } else { 0 };
++        assert!(iter.eq(data[consumed..len].iter()));
++    }
++}

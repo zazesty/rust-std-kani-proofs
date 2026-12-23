@@ -1,0 +1,45 @@
+diff --git a/library/core/src/str/validations.rs b/library/core/src/str/validations.rs
+index a5d5bf3..6cd43ce 100644
+--- a/library/core/src/str/validations.rs
++++ b/library/core/src/str/validations.rs
+@@ -310,3 +310,40 @@ pub mod verify {
+         }
+     }
+ }
++
++#[cfg(kani)]
++mod verify_next_code_point_reverse {
++    use super::next_code_point_reverse;
++    use crate::kani;
++
++    #[kani::proof]
++    #[kani::unwind(10)]
++    fn check_str_next_code_point_reverse() {
++        let prefix: Option<char> = kani::any();
++        let mut data = [0u8; 8];
++        let start = prefix.map_or(0, |ch| ch.encode_utf8(&mut data[..4]).len());
++
++        let (expected, width) = if kani::any() {
++            // A single surrogate at the end is permitted in WTF-8. A scalar
++            // prefix cannot form a surrogate pair with it.
++            let surrogate = kani::any_where(|cp: &u32| (0xd800..=0xdfff).contains(cp));
++            data[start] = 0xed;
++            data[start + 1] = 0x80 | ((surrogate >> 6) & 0x3f) as u8;
++            data[start + 2] = 0x80 | (surrogate & 0x3f) as u8;
++            (Some(surrogate), 3)
++        } else if kani::any() {
++            let ch: char = kani::any();
++            let width = ch.encode_utf8(&mut data[start..]).len();
++            (Some(ch as u32), width)
++        } else {
++            (prefix.map(|ch| ch as u32), 0)
++        };
++
++        let mut iter = data[..start + width].iter();
++        // SAFETY: The consumed bytes are the encoding of at most two code
++        // points, with any surrogate represented by its canonical WTF-8 bytes.
++        assert_eq!(unsafe { next_code_point_reverse(&mut iter) }, expected);
++        let remaining = if width == 0 { 0 } else { start };
++        assert_eq!(iter.as_slice(), &data[..remaining]);
++    }
++}

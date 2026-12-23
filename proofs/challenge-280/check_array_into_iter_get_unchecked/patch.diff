@@ -1,0 +1,36 @@
+diff --git a/library/core/src/array/iter.rs b/library/core/src/array/iter.rs
+index 318b2af..13f3417 100644
+--- a/library/core/src/array/iter.rs
++++ b/library/core/src/array/iter.rs
+@@ -398,3 +398,31 @@ impl<T: fmt::Debug, const N: usize> fmt::Debug for IntoIter<T, N> {
+         self.unsize().fmt(f)
+     }
+ }
++
++#[cfg(kani)]
++mod verify_get_unchecked {
++    use crate::kani;
++
++    #[kani::proof]
++    #[kani::unwind(8)]
++    fn check_array_into_iter_get_unchecked() {
++        let values: [u16; 5] = kani::any();
++        let front = kani::any_where(|front: &usize| *front < values.len());
++        let end = kani::any_where(|end: &usize| (front + 1..=values.len()).contains(end));
++        let index = kani::any_where(|index: &usize| *index < end - front);
++        let mut iter = values.into_iter();
++
++        for &expected in &values[..front] {
++            assert_eq!(iter.next(), Some(expected));
++        }
++        for &expected in values[end..].iter().rev() {
++            assert_eq!(iter.next_back(), Some(expected));
++        }
++
++        // SAFETY: The index is relative to the remaining iterator and in
++        // bounds. This is the only unchecked access before dropping the iterator.
++        let actual = unsafe { iter.__iterator_get_unchecked(index) };
++        assert_eq!(actual, values[front + index]);
++        assert_eq!(iter.size_hint(), (end - front, Some(end - front)));
++    }
++}

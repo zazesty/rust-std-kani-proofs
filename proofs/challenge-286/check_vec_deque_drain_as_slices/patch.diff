@@ -1,0 +1,43 @@
+diff --git a/library/alloc/src/collections/vec_deque/drain.rs b/library/alloc/src/collections/vec_deque/drain.rs
+index 77821f6..6629eb0 100644
+--- a/library/alloc/src/collections/vec_deque/drain.rs
++++ b/library/alloc/src/collections/vec_deque/drain.rs
+@@ -289,3 +289,38 @@ impl<T, A: Allocator> ExactSizeIterator for Drain<'_, T, A> {}
+ 
+ #[stable(feature = "fused", since = "1.26.0")]
+ impl<T, A: Allocator> FusedIterator for Drain<'_, T, A> {}
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_drain_as_slices {
++    use core::kani;
++
++    use crate::collections::VecDeque;
++
++    #[kani::proof]
++    #[kani::unwind(8)]
++    fn check_vec_deque_drain_as_slices() {
++        let values: [u16; 4] = kani::any();
++        let offset = kani::any_where(|offset: &usize| *offset < values.len());
++        let start = kani::any_where(|start: &usize| *start < values.len());
++        let end = kani::any_where(|end: &usize| (start + 1..=values.len()).contains(end));
++        let consumed = kani::any_where(|consumed: &usize| *consumed < end - start);
++        let mut deque = VecDeque::from(values);
++        deque.rotate_left(offset);
++        let mut drain = deque.drain(start..end);
++        for index in start..start + consumed {
++            assert_eq!(drain.next(), Some(values[(offset + index) % values.len()]));
++        }
++
++        // SAFETY: The drain still has at least one initialized element.
++        let (first, second) = unsafe { drain.as_slices() };
++        assert_eq!(first.len() + second.len(), end - start - consumed);
++        // SAFETY: The slices describe the still-live drain range and are read
++        // only while the drain is active and no mutation of the deque occurs.
++        let pair = unsafe { (&*first, &*second) };
++        for (index, item) in pair.0.iter().chain(pair.1).enumerate() {
++            let original = (offset + start + consumed + index) % values.len();
++            assert_eq!(*item, values[original]);
++        }
++    }
++}

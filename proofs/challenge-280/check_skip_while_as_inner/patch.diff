@@ -1,0 +1,59 @@
+diff --git a/library/core/src/iter/adapters/skip_while.rs b/library/core/src/iter/adapters/skip_while.rs
+index ced4fd8..1ba728b 100644
+--- a/library/core/src/iter/adapters/skip_while.rs
++++ b/library/core/src/iter/adapters/skip_while.rs
+@@ -128,3 +128,54 @@ unsafe impl<I: InPlaceIterable, F> InPlaceIterable for SkipWhile<I, F> {
+     const EXPAND_BY: Option<NonZero<usize>> = I::EXPAND_BY;
+     const MERGE_BY: Option<NonZero<usize>> = I::MERGE_BY;
+ }
++
++#[cfg(kani)]
++mod verify_as_inner {
++    use crate::iter::SourceIter;
++    use crate::kani;
++    use crate::slice::Iter;
++
++    struct SliceSource<'a>(Iter<'a, u8>);
++
++    impl<'a> Iterator for SliceSource<'a> {
++        type Item = &'a u8;
++
++        fn next(&mut self) -> Option<Self::Item> {
++            self.0.next()
++        }
++    }
++
++    // SAFETY: The iterator always returns the same source field.
++    unsafe impl<'a> SourceIter for SliceSource<'a> {
++        type Source = Iter<'a, u8>;
++
++        unsafe fn as_inner(&mut self) -> &mut Self::Source {
++            &mut self.0
++        }
++    }
++
++    #[kani::proof]
++    #[kani::unwind(7)]
++    fn check_skip_while_as_inner() {
++        let values: [u8; 4] = kani::any();
++        let len = kani::any_where(|len: &usize| *len <= values.len());
++        let threshold: u8 = kani::any();
++        let first_match = values[..len].iter().position(|value| *value >= threshold);
++        let source = SliceSource(values[..len].iter());
++        let mut iter = source.skip_while(|value| **value < threshold);
++
++        // SAFETY: The borrow does not extract or replace the source.
++        let before = unsafe { SourceIter::as_inner(&mut iter) };
++        assert_eq!(before.as_slice(), &values[..len]);
++        let source_addr = before as *mut _;
++        assert_eq!(iter.next(), first_match.map(|index| &values[index]));
++
++        // SAFETY: Iteration left the source owned by the adapter.
++        let after = unsafe { SourceIter::as_inner(&mut iter) };
++        assert_eq!(source_addr, after as *mut _);
++        assert_eq!(
++            after.as_slice(),
++            &values[first_match.map_or(len, |index| index + 1)..len]
++        );
++    }
++}

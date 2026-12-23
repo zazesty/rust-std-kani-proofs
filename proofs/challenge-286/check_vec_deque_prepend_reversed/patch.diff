@@ -1,0 +1,50 @@
+diff --git a/library/alloc/src/collections/vec_deque/spec_extend.rs b/library/alloc/src/collections/vec_deque/spec_extend.rs
+index 358f19d..3578656 100644
+--- a/library/alloc/src/collections/vec_deque/spec_extend.rs
++++ b/library/alloc/src/collections/vec_deque/spec_extend.rs
+@@ -289,3 +289,45 @@ unsafe fn prepend_reversed<T, A: Allocator>(deque: &mut VecDeque<T, A>, slice: &
+         deque.len += slice.len();
+     }
+ }
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_prepend_reversed {
++    use core::kani;
++
++    use super::{VecDeque, prepend_reversed};
++
++    #[kani::proof]
++    #[kani::unwind(10)]
++    fn check_vec_deque_prepend_reversed() {
++        let head: [u16; 3] = kani::any();
++        let tail: [u16; 3] = kani::any();
++        let head_len = kani::any_where(|len: &usize| *len <= head.len());
++        let tail_len = kani::any_where(|len: &usize| *len <= tail.len());
++        let mut deque = VecDeque::from([0u16; 6]);
++        let capacity = deque.capacity();
++        assert_eq!(capacity, 6);
++        let offset = kani::any_where(|offset: &usize| *offset < capacity);
++        deque.clear();
++        for _ in 0..offset {
++            deque.push_back(0);
++            assert_eq!(deque.pop_front(), Some(0));
++        }
++        assert_eq!(deque.head.as_index(), offset);
++        for &value in &tail[..tail_len] {
++            deque.push_back(value);
++        }
++
++        // SAFETY: The deque has space for the prefix, and u16 can be copied.
++        unsafe { prepend_reversed(&mut deque, &head[..head_len]) };
++
++        assert_eq!(deque.capacity(), capacity);
++        assert_eq!(deque.len(), head_len + tail_len);
++        for index in 0..head_len {
++            assert_eq!(deque[index], head[head_len - 1 - index]);
++        }
++        for index in 0..tail_len {
++            assert_eq!(deque[head_len + index], tail[index]);
++        }
++    }
++}

@@ -1,0 +1,47 @@
+diff --git a/library/alloc/src/collections/vec_deque/drain.rs b/library/alloc/src/collections/vec_deque/drain.rs
+index 77821f6..7a23fa3 100644
+--- a/library/alloc/src/collections/vec_deque/drain.rs
++++ b/library/alloc/src/collections/vec_deque/drain.rs
+@@ -289,3 +289,42 @@ impl<T, A: Allocator> ExactSizeIterator for Drain<'_, T, A> {}
+ 
+ #[stable(feature = "fused", since = "1.26.0")]
+ impl<T, A: Allocator> FusedIterator for Drain<'_, T, A> {}
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_drain_new {
++    use core::kani;
++
++    use super::Drain;
++    use crate::collections::VecDeque;
++
++    #[kani::proof]
++    #[kani::unwind(8)]
++    fn check_vec_deque_drain_new() {
++        let values: [u16; 4] = kani::any();
++        let offset = kani::any_where(|offset: &usize| *offset < values.len());
++        let start = kani::any_where(|start: &usize| *start <= values.len());
++        let end = kani::any_where(|end: &usize| (start..=values.len()).contains(end));
++        let mut deque = VecDeque::from(values);
++        deque.rotate_left(offset);
++
++        // SAFETY: The drain range is within the initialized logical deque.
++        let mut drain = unsafe { Drain::new(&mut deque, start, end - start) };
++        assert_eq!(drain.len(), end - start);
++        for index in start..end {
++            assert_eq!(drain.next(), Some(values[(offset + index) % values.len()]));
++        }
++        assert_eq!(drain.next(), None);
++        drop(drain);
++
++        assert_eq!(deque.len(), values.len() - (end - start));
++        for index in 0..deque.len() {
++            let previous = if index < start {
++                index
++            } else {
++                index + end - start
++            };
++            assert_eq!(deque[index], values[(offset + previous) % values.len()]);
++        }
++    }
++}

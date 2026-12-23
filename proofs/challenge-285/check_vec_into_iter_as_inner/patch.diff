@@ -1,0 +1,39 @@
+diff --git a/library/alloc/src/vec/into_iter.rs b/library/alloc/src/vec/into_iter.rs
+index 176a394..e90ee27 100644
+--- a/library/alloc/src/vec/into_iter.rs
++++ b/library/alloc/src/vec/into_iter.rs
+@@ -660,3 +660,34 @@ unsafe impl<T> AsVecIntoIter for IntoIter<T> {
+         self
+     }
+ }
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_into_iter_as_inner {
++    use core::iter::SourceIter;
++    use core::kani;
++
++    use crate::vec::Vec;
++
++    #[kani::proof]
++    #[kani::unwind(12)]
++    fn check_vec_into_iter_as_inner() {
++        let values: [u16; 4] = kani::any();
++        let len = kani::any_where(|len: &usize| *len <= values.len());
++        let input = &values[..len];
++        let mut iter = Vec::from(input).into_iter();
++        let iter_addr = &raw mut iter;
++
++        // SAFETY: The borrow does not replace the iterator or extract its allocation.
++        let inner = unsafe { SourceIter::as_inner(&mut iter) };
++        assert_eq!(iter_addr, inner as *mut _);
++        assert_eq!(inner.as_slice(), input);
++        assert_eq!(inner.next(), input.first().copied());
++        assert_eq!(iter.as_slice(), &input[len.min(1)..]);
++
++        // SAFETY: This borrow likewise leaves the iterator in place.
++        let inner = unsafe { SourceIter::as_inner(&mut iter) };
++        assert_eq!(iter_addr, inner as *mut _);
++        assert_eq!(inner.as_slice(), &input[len.min(1)..]);
++    }
++}
