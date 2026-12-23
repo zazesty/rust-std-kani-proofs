@@ -1,0 +1,52 @@
+diff --git a/library/alloc/src/collections/vec_deque/mod.rs b/library/alloc/src/collections/vec_deque/mod.rs
+index a7b03b8..780c38b 100644
+--- a/library/alloc/src/collections/vec_deque/mod.rs
++++ b/library/alloc/src/collections/vec_deque/mod.rs
+@@ -4192,3 +4192,47 @@ mod verify {
+         }
+     }
+ }
++
++#[cfg(all(kani, not(no_global_oom_handling)))]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_nonoverlapping_ranges {
++    use core::{kani, ptr};
++
++    use super::{VecDeque, WrappedIndex};
++
++    #[kani::proof]
++    #[kani::unwind(12)]
++    fn check_vec_deque_nonoverlapping_ranges() {
++        let values: [u16; 4] = kani::any();
++        let mut deque = VecDeque::from(values);
++        let capacity = deque.capacity();
++        assert_eq!(capacity, values.len());
++        let shift = kani::any_where::<usize, _>(|shift| *shift < capacity);
++        let count = kani::any_where::<usize, _>(|count| *count <= capacity / 2);
++        let src = kani::any_where::<usize, _>(|src| *src <= capacity - count);
++        let dst = kani::any_where::<usize, _>(|dst| {
++            *dst <= capacity - count && src.abs_diff(*dst) >= count
++        });
++        let head = WrappedIndex::from_arbitrary_number(shift);
++
++        // SAFETY: The logical ranges fit and are disjoint, and the head is in bounds.
++        let chunks = unsafe { deque.nonoverlapping_ranges(src, dst, count, head) };
++        assert_eq!(chunks[0].2 + chunks[1].2, count);
++        for (from, to, len) in chunks {
++            if len != 0 {
++                // SAFETY: The deque is fully initialized. The returned chunks are
++                // required to represent peer spans of the two disjoint ranges.
++                unsafe { ptr::copy_nonoverlapping(from, to, len) };
++            }
++        }
++
++        for index in 0..capacity {
++            let original_index = if (dst..dst + count).contains(&index) {
++                src + (index - dst)
++            } else {
++                index
++            };
++            assert_eq!(deque[(index + shift) % capacity], values[(original_index + shift) % capacity]);
++        }
++    }
++}

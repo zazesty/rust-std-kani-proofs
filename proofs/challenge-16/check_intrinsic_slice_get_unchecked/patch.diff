@@ -1,0 +1,45 @@
+diff --git a/library/core/src/intrinsics/mod.rs b/library/core/src/intrinsics/mod.rs
+index 30a1851..76cebf3 100644
+--- a/library/core/src/intrinsics/mod.rs
++++ b/library/core/src/intrinsics/mod.rs
+@@ -5098,3 +5098,40 @@ mod verify {
+ pub fn return_address() -> *const () {
+     core::ptr::null()
+ }
++
++#[cfg(kani)]
++mod verify_slice_get_unchecked {
++    use super::slice_get_unchecked;
++    use crate::{kani, ptr};
++
++    #[kani::proof]
++    #[kani::unwind(8)]
++    fn check_intrinsic_slice_get_unchecked() {
++        let original: [u16; 4] = kani::any();
++        let mut items = original;
++        let start = kani::any_where::<usize, _>(|start| *start < items.len());
++        let len = kani::any_where::<usize, _>(|len| 0 < *len && *len <= items.len() - start);
++        let index = kani::any_where::<usize, _>(|index| *index < len);
++        let replacement: u16 = kani::any();
++        let base = items.as_mut_ptr().wrapping_add(start);
++        let src = ptr::slice_from_raw_parts(base.cast_const(), len);
++        let dst = ptr::slice_from_raw_parts_mut(base, len);
++
++        // SAFETY: index is within both views of the same live allocation.
++        let at: *const u16 = unsafe { slice_get_unchecked(src, index) };
++        assert_eq!(at, base.cast_const().wrapping_add(index));
++        // SAFETY: The selected element is initialized and still live.
++        assert_eq!(unsafe { at.read() }, original[start + index]);
++
++        // SAFETY: The mutable view is in bounds and the backing array is exclusively used.
++        let at: *mut u16 = unsafe { slice_get_unchecked(dst, index) };
++        assert_eq!(at, base.wrapping_add(index));
++        // SAFETY: The selected element is live and writable.
++        unsafe { at.write(replacement) };
++
++        for slot in 0..items.len() {
++            let expected = if slot == start + index { replacement } else { original[slot] };
++            assert_eq!(items[slot], expected);
++        }
++    }
++}

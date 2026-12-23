@@ -1,0 +1,33 @@
+diff --git a/library/core/src/sync/atomic.rs b/library/core/src/sync/atomic.rs
+index d388c9d..25f6c8b 100644
+--- a/library/core/src/sync/atomic.rs
++++ b/library/core/src/sync/atomic.rs
+@@ -4944,3 +4944,28 @@ impl<T> fmt::Pointer for AtomicPtr<T> {
+ pub fn spin_loop_hint() {
+     spin_loop()
+ }
++
++#[cfg(all(kani, target_has_atomic = "8"))]
++mod verify_u8_store_volatile {
++    use super::{AtomicU8, Ordering};
++    use crate::{kani, mem::MaybeUninit};
++
++    #[kani::proof]
++    fn check_atomic_u8_store_volatile() {
++        let value: u8 = kani::any();
++        let mut storage = MaybeUninit::<u8>::uninit();
++        let ptr = storage.as_mut_ptr().cast::<AtomicU8>();
++        let order = match kani::any::<u8>() % 3 {
++            0 => Ordering::Relaxed,
++            1 => Ordering::Release,
++            _ => Ordering::SeqCst,
++        };
++
++        // SAFETY: The target byte is exclusive and writable, and AtomicU8 has
++        // the same alignment as u8. A volatile store may initialize it.
++        unsafe { AtomicU8::store_volatile(ptr, value, order) };
++
++        // SAFETY: The volatile store wrote the complete byte.
++        assert_eq!(unsafe { storage.assume_init() }, value);
++    }
++}

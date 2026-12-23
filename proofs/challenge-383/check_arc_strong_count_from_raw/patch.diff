@@ -1,0 +1,36 @@
+diff --git a/library/alloc/src/rcs/arc.rs b/library/alloc/src/rcs/arc.rs
+index b76001e..881ef6f 100644
+--- a/library/alloc/src/rcs/arc.rs
++++ b/library/alloc/src/rcs/arc.rs
+@@ -5217,3 +5217,31 @@ impl<T: ?Sized + Allocator, A: Allocator> AllocatorNightly for Arc<T, A> {}
+ 
+ #[unstable(feature = "allocator_ext", issue = "163177", implied_by = "allocator_api")]
+ unsafe impl<T: Allocator + ?Sized, A: AllocatorClone> AllocatorClone for Arc<T, A> {}
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_raw_strong_count {
++    use core::kani;
++
++    use super::Arc;
++
++    #[kani::proof]
++    fn check_arc_strong_count_from_raw() {
++        let values: [u16; 2] = kani::any();
++        let owner: Arc<[u16]> = Arc::new(values);
++        let ptr = Arc::as_ptr(&owner);
++        let first = kani::any::<bool>().then(|| Arc::clone(&owner));
++        let second = kani::any::<bool>().then(|| Arc::clone(&owner));
++        let expected = 1 + usize::from(first.is_some()) + usize::from(second.is_some());
++
++        // SAFETY: The original owner is live and the pointer retains its slice metadata.
++        assert_eq!(unsafe { Arc::strong_count_from_raw(ptr) }, expected);
++
++        drop(first);
++        drop(second);
++        // SAFETY: The original owner still keeps the allocation alive.
++        assert_eq!(unsafe { Arc::strong_count_from_raw(ptr) }, 1);
++        assert_eq!(owner[0], values[0]);
++        assert_eq!(owner[1], values[1]);
++    }
++}

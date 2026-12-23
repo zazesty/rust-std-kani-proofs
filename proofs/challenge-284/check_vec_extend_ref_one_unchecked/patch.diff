@@ -1,0 +1,39 @@
+diff --git a/library/alloc/src/vec/mod.rs b/library/alloc/src/vec/mod.rs
+index 1bdec5a..e6a1c04 100644
+--- a/library/alloc/src/vec/mod.rs
++++ b/library/alloc/src/vec/mod.rs
+@@ -4898,3 +4898,34 @@ mod verify {
+         }
+     }
+ }
++
++#[cfg(all(kani, not(no_global_oom_handling)))]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_extend_ref_one_unchecked {
++    use core::kani;
++
++    use super::Vec;
++
++    #[kani::proof]
++    #[kani::unwind(8)]
++    fn check_vec_extend_ref_one_unchecked() {
++        let original: [u16; 3] = kani::any();
++        let len = kani::any_where::<usize, _>(|len| *len <= original.len());
++        let value: u16 = kani::any();
++        let mut vec = Vec::from(&original[..len]);
++        <Vec<u16> as Extend<&u16>>::extend_reserve(&mut vec, 1);
++        let buffer = vec.as_ptr();
++        let capacity = vec.capacity();
++
++        // SAFETY: The preceding reservation provides space for the copied item.
++        unsafe { <Vec<u16> as Extend<&u16>>::extend_one_unchecked(&mut vec, &value) };
++
++        assert_eq!(vec.len(), len + 1);
++        assert_eq!(vec.as_ptr(), buffer);
++        assert_eq!(vec.capacity(), capacity);
++        for index in 0..len {
++            assert_eq!(vec[index], original[index]);
++        }
++        assert_eq!(vec[len], value);
++    }
++}

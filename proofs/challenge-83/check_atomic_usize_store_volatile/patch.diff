@@ -1,0 +1,33 @@
+diff --git a/library/core/src/sync/atomic.rs b/library/core/src/sync/atomic.rs
+index d388c9d..216c587 100644
+--- a/library/core/src/sync/atomic.rs
++++ b/library/core/src/sync/atomic.rs
+@@ -4944,3 +4944,28 @@ impl<T> fmt::Pointer for AtomicPtr<T> {
+ pub fn spin_loop_hint() {
+     spin_loop()
+ }
++
++#[cfg(all(kani, target_has_atomic = "ptr"))]
++mod verify_usize_store_volatile {
++    use super::{AtomicUsize, Ordering};
++    use crate::{kani, mem::MaybeUninit};
++
++    #[kani::proof]
++    fn check_atomic_usize_store_volatile() {
++        let value: usize = kani::any();
++        let mut slot = MaybeUninit::<AtomicUsize>::uninit();
++        let order = match kani::any::<u8>() % 3 {
++            0 => Ordering::Relaxed,
++            1 => Ordering::Release,
++            _ => Ordering::SeqCst,
++        };
++
++        // SAFETY: The storage is exclusive, aligned, and writable. This volatile
++        // store may initialize storage that has never held an atomic value.
++        unsafe { AtomicUsize::store_volatile(slot.as_mut_ptr(), value, order) };
++
++        // SAFETY: The volatile store has initialized the complete integer value.
++        let atomic = unsafe { slot.assume_init() };
++        assert_eq!(atomic.into_inner(), value);
++    }
++}

@@ -1,0 +1,33 @@
+diff --git a/library/core/src/sync/atomic.rs b/library/core/src/sync/atomic.rs
+index d388c9d..5e2280f 100644
+--- a/library/core/src/sync/atomic.rs
++++ b/library/core/src/sync/atomic.rs
+@@ -4944,3 +4944,28 @@ impl<T> fmt::Pointer for AtomicPtr<T> {
+ pub fn spin_loop_hint() {
+     spin_loop()
+ }
++
++#[cfg(all(kani, target_has_atomic = "ptr"))]
++mod verify_usize_load_volatile {
++    use super::{AtomicUsize, Ordering};
++    use crate::kani;
++
++    #[kani::proof]
++    fn check_atomic_usize_load_volatile() {
++        let values: [usize; 2] = kani::any();
++        let slots = [AtomicUsize::new(values[0]), AtomicUsize::new(values[1])];
++        let index = usize::from(kani::any::<bool>());
++        let order = match kani::any::<u8>() % 3 {
++            0 => Ordering::Relaxed,
++            1 => Ordering::Acquire,
++            _ => Ordering::SeqCst,
++        };
++
++        // SAFETY: The selected slot is live, aligned, and initialized.
++        let value = unsafe { AtomicUsize::load_volatile(&raw const slots[index], order) };
++        assert_eq!(value, values[index]);
++        let [first, second] = slots;
++        assert_eq!(first.into_inner(), values[0]);
++        assert_eq!(second.into_inner(), values[1]);
++    }
++}

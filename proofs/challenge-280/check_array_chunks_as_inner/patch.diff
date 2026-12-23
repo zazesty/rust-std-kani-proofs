@@ -1,0 +1,58 @@
+diff --git a/library/core/src/iter/adapters/array_chunks.rs b/library/core/src/iter/adapters/array_chunks.rs
+index 6c502ee..f567dc4 100644
+--- a/library/core/src/iter/adapters/array_chunks.rs
++++ b/library/core/src/iter/adapters/array_chunks.rs
+@@ -268,3 +268,53 @@ unsafe impl<I: InPlaceIterable + Iterator, const N: usize> InPlaceIterable for A
+         }
+     };
+ }
++
++#[cfg(kani)]
++mod verify_as_inner {
++    use crate::iter::SourceIter;
++    use crate::kani;
++    use crate::slice::Iter;
++
++    struct SliceSource<'a>(Iter<'a, u8>);
++
++    impl Iterator for SliceSource<'_> {
++        type Item = u8;
++
++        fn next(&mut self) -> Option<Self::Item> {
++            self.0.next().copied()
++        }
++    }
++
++    // SAFETY: This returns the iterator field on every call.
++    unsafe impl<'a> SourceIter for SliceSource<'a> {
++        type Source = Iter<'a, u8>;
++
++        unsafe fn as_inner(&mut self) -> &mut Self::Source {
++            &mut self.0
++        }
++    }
++
++    #[kani::proof]
++    #[kani::unwind(10)]
++    fn check_array_chunks_as_inner() {
++        let values: [u8; 4] = kani::any();
++        let len = kani::any_where::<usize, _>(|len| *len <= values.len());
++        let steps = kani::any_where::<usize, _>(|steps| *steps <= len.div_ceil(2) + 1);
++        let mut chunks = SliceSource(values[..len].iter()).array_chunks::<2>();
++
++        // SAFETY: The caller only observes the source address.
++        let before = unsafe { SourceIter::as_inner(&mut chunks) } as *mut _;
++        for index in 0..steps {
++            let expected = if 2 * index + 1 < len {
++                Some([values[2 * index], values[2 * index + 1]])
++            } else {
++                None
++            };
++            assert_eq!(chunks.next(), expected);
++        }
++        // SAFETY: The source was never removed or replaced.
++        let after = unsafe { SourceIter::as_inner(&mut chunks) };
++        assert_eq!(before, after as *mut _);
++        assert_eq!(after.as_slice(), &values[(2 * steps).min(len)..len]);
++    }
++}

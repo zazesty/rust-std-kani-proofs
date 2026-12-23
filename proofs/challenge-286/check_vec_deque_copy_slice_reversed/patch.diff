@@ -1,0 +1,45 @@
+diff --git a/library/alloc/src/collections/vec_deque/mod.rs b/library/alloc/src/collections/vec_deque/mod.rs
+index a7b03b8..da3786c 100644
+--- a/library/alloc/src/collections/vec_deque/mod.rs
++++ b/library/alloc/src/collections/vec_deque/mod.rs
+@@ -4192,3 +4192,40 @@ mod verify {
+         }
+     }
+ }
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_copy_slice_reversed {
++    use core::kani;
++
++    use super::{VecDeque, WrappedIndex};
++
++    #[kani::proof]
++    #[kani::unwind(12)]
++    fn check_vec_deque_copy_slice_reversed() {
++        let original: [u16; 4] = kani::any();
++        let replacement: [u16; 4] = kani::any();
++        let mut deque = VecDeque::from(original);
++        let capacity = deque.capacity();
++        assert_eq!(capacity, original.len());
++        let start = kani::any_where::<usize, _>(|start| *start < capacity);
++        let len = kani::any_where::<usize, _>(|len| *len <= capacity);
++        let dst = WrappedIndex::from_arbitrary_number(start);
++
++        // SAFETY: The destination starts in the allocation, the copy fits with at most
++        // one wrap, and the source is separate. Overwriting u16 values needs no drop.
++        unsafe { deque.copy_slice_reversed(dst, &replacement[..len]) };
++
++        assert_eq!(deque.len(), original.len());
++        assert_eq!(deque.capacity(), capacity);
++        for index in 0..capacity {
++            let distance = (index + capacity - start) % capacity;
++            let expected = if distance < len {
++                replacement[len - 1 - distance]
++            } else {
++                original[index]
++            };
++            assert_eq!(deque[index], expected);
++        }
++    }
++}

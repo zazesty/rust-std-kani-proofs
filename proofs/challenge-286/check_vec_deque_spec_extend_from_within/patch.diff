@@ -1,0 +1,43 @@
+diff --git a/library/alloc/src/collections/vec_deque/mod.rs b/library/alloc/src/collections/vec_deque/mod.rs
+index a7b03b8..9632b04 100644
+--- a/library/alloc/src/collections/vec_deque/mod.rs
++++ b/library/alloc/src/collections/vec_deque/mod.rs
+@@ -4192,3 +4192,38 @@ mod verify {
+         }
+     }
+ }
++
++#[cfg(all(kani, not(no_global_oom_handling)))]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_spec_extend_from_within {
++    use core::kani;
++
++    use super::{SpecExtendFromWithin, VecDeque};
++
++    #[kani::proof]
++    #[kani::unwind(12)]
++    fn check_vec_deque_spec_extend_from_within() {
++        let values: [u16; 4] = kani::any();
++        let mut deque = VecDeque::from(values);
++        let shift = kani::any_where::<usize, _>(|shift| *shift < values.len());
++        let len = kani::any_where::<usize, _>(|len| *len <= values.len());
++        deque.rotate_left(shift);
++        deque.truncate(len);
++        let start = kani::any_where::<usize, _>(|start| *start <= len);
++        let count = kani::any_where::<usize, _>(|count| {
++            *count <= len - start && *count <= values.len() - len
++        });
++
++        // SAFETY: The source is initialized and fits in the spare logical tail.
++        // Both ranges stay valid when translated from the current head.
++        unsafe { deque.spec_extend_from_within(start..start + count) };
++
++        assert_eq!(deque.len(), len + count);
++        for index in 0..len {
++            assert_eq!(deque[index], values[(shift + index) % values.len()]);
++        }
++        for index in 0..count {
++            assert_eq!(deque[len + index], values[(shift + start + index) % values.len()]);
++        }
++    }
++}

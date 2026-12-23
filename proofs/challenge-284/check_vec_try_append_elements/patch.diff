@@ -1,0 +1,44 @@
+diff --git a/library/alloc/src/vec/mod.rs b/library/alloc/src/vec/mod.rs
+index 1bdec5a..1bc0c76 100644
+--- a/library/alloc/src/vec/mod.rs
++++ b/library/alloc/src/vec/mod.rs
+@@ -4898,3 +4898,39 @@ mod verify {
+         }
+     }
+ }
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_try_append_elements {
++    use core::kani;
++
++    use super::Vec;
++
++    #[kani::proof]
++    #[kani::unwind(9)]
++    fn check_vec_try_append_elements() {
++        let left: [u16; 2] = kani::any();
++        let right: [u16; 2] = kani::any();
++        let left_len: usize = kani::any_where(|len| *len <= left.len());
++        let right_len: usize = kani::any_where(|len| *len <= right.len());
++        let mut vec = Vec::from(&left[..left_len]);
++        if kani::any() {
++            vec.reserve_exact(right_len);
++        }
++        let src = &right[..right_len];
++
++        // SAFETY: The input is initialized, disjoint from Vec, and Copy.
++        let result = unsafe { vec.try_append_elements(src) };
++        if result.is_ok() {
++            assert_eq!(vec.len(), left_len + right_len);
++            for index in 0..right_len {
++                assert_eq!(vec[left_len + index], right[index]);
++            }
++        } else {
++            assert_eq!(vec.len(), left_len);
++        }
++        for index in 0..left_len {
++            assert_eq!(vec[index], left[index]);
++        }
++    }
++}

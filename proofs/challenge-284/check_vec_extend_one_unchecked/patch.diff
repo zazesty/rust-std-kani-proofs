@@ -1,0 +1,46 @@
+diff --git a/library/alloc/src/vec/mod.rs b/library/alloc/src/vec/mod.rs
+index 1bdec5a..48a59f4 100644
+--- a/library/alloc/src/vec/mod.rs
++++ b/library/alloc/src/vec/mod.rs
+@@ -4898,3 +4898,41 @@ mod verify {
+         }
+     }
+ }
++
++#[cfg(all(kani, not(no_global_oom_handling)))]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_extend_one_unchecked {
++    use core::kani;
++
++    use super::Vec;
++    use crate::boxed::Box;
++
++    #[kani::proof]
++    #[kani::unwind(8)]
++    fn check_vec_extend_one_unchecked() {
++        let original: u16 = kani::any();
++        let value: u16 = kani::any();
++        let mut vec = Vec::<Box<u16>>::new();
++        if kani::any() {
++            vec.push(Box::new(original));
++        }
++        let len = vec.len();
++        vec.extend_reserve(1);
++        let buffer = vec.as_ptr();
++        let capacity = vec.capacity();
++        let item = Box::new(value);
++        let allocation = &raw const *item;
++
++        // SAFETY: extend_reserve reserved an additional slot for this item.
++        unsafe { vec.extend_one_unchecked(item) };
++
++        assert_eq!(vec.len(), len + 1);
++        assert_eq!(vec.capacity(), capacity);
++        assert_eq!(vec.as_ptr(), buffer);
++        assert_eq!(&raw const *vec[len], allocation);
++        assert_eq!(*vec[len], value);
++        if len == 1 {
++            assert_eq!(*vec[0], original);
++        }
++    }
++}

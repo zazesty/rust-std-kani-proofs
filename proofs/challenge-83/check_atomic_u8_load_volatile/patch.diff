@@ -1,0 +1,34 @@
+diff --git a/library/core/src/sync/atomic.rs b/library/core/src/sync/atomic.rs
+index d388c9d..fbab25d 100644
+--- a/library/core/src/sync/atomic.rs
++++ b/library/core/src/sync/atomic.rs
+@@ -4944,3 +4944,29 @@ impl<T> fmt::Pointer for AtomicPtr<T> {
+ pub fn spin_loop_hint() {
+     spin_loop()
+ }
++
++#[cfg(all(kani, target_has_atomic = "8"))]
++mod verify_u8_load_volatile {
++    use super::{AtomicU8, Ordering};
++    use crate::kani;
++
++    #[kani::proof]
++    fn check_atomic_u8_load_volatile() {
++        let values: [u8; 3] = kani::any();
++        let mut storage = values;
++        let index = kani::any_where::<usize, _>(|index| *index < storage.len());
++        let order = match kani::any::<u8>() % 3 {
++            0 => Ordering::Relaxed,
++            1 => Ordering::Acquire,
++            _ => Ordering::SeqCst,
++        };
++        let ptr = (&raw mut storage[index]).cast::<AtomicU8>();
++
++        // SAFETY: AtomicU8 and u8 have matching size and alignment. The selected
++        // byte is initialized and no other access overlaps the volatile load.
++        let actual = unsafe { AtomicU8::load_volatile(ptr, order) };
++
++        assert_eq!(actual, values[index]);
++        assert_eq!(storage, values);
++    }
++}

@@ -1,0 +1,42 @@
+diff --git a/library/alloc/src/collections/vec_deque/mod.rs b/library/alloc/src/collections/vec_deque/mod.rs
+index a7b03b8..1cb15b3 100644
+--- a/library/alloc/src/collections/vec_deque/mod.rs
++++ b/library/alloc/src/collections/vec_deque/mod.rs
+@@ -4192,3 +4192,37 @@ mod verify {
+         }
+     }
+ }
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_extend_one_unchecked {
++    use core::kani;
++
++    use super::VecDeque;
++
++    #[kani::proof]
++    #[kani::unwind(8)]
++    fn check_vec_deque_extend_one_unchecked() {
++        let values: [u16; 3] = kani::any();
++        let item: u16 = kani::any();
++        let mut deque = VecDeque::from(values);
++        let remove_front: bool = kani::any();
++        if remove_front {
++            assert_eq!(deque.pop_front(), Some(values[0]));
++        } else {
++            assert_eq!(deque.pop_back(), Some(values[2]));
++        }
++        let capacity = deque.capacity();
++        assert!(deque.len() < capacity);
++
++        // SAFETY: The element just removed freed a slot in the existing buffer.
++        unsafe { deque.extend_one_unchecked(item) };
++
++        let original_start = usize::from(remove_front);
++        assert_eq!(deque.len(), values.len());
++        assert_eq!(deque.capacity(), capacity);
++        assert_eq!(deque[0], values[original_start]);
++        assert_eq!(deque[1], values[original_start + 1]);
++        assert_eq!(deque[2], item);
++    }
++}

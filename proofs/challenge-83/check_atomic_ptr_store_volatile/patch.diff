@@ -1,0 +1,39 @@
+diff --git a/library/core/src/sync/atomic.rs b/library/core/src/sync/atomic.rs
+index d388c9d..3253797 100644
+--- a/library/core/src/sync/atomic.rs
++++ b/library/core/src/sync/atomic.rs
+@@ -4944,3 +4944,34 @@ impl<T> fmt::Pointer for AtomicPtr<T> {
+ pub fn spin_loop_hint() {
+     spin_loop()
+ }
++
++#[cfg(all(kani, target_has_atomic = "ptr"))]
++mod verify_ptr_store_volatile {
++    use super::{AtomicPtr, Ordering};
++    use crate::{kani, ptr};
++
++    #[kani::proof]
++    fn check_atomic_ptr_store_volatile() {
++        let values: [u16; 2] = kani::any();
++        let mut targets = values;
++        let index = usize::from(kani::any::<bool>());
++        let replacement = if kani::any() { ptr::null_mut() } else { &raw mut targets[index] };
++        let atomic = AtomicPtr::new(&raw mut targets[1 - index]);
++        let order = match kani::any::<u8>() % 3 {
++            0 => Ordering::Relaxed,
++            1 => Ordering::Release,
++            _ => Ordering::SeqCst,
++        };
++
++        // SAFETY: The pointer refers to a live, aligned AtomicPtr with writable storage.
++        unsafe { AtomicPtr::store_volatile(&raw const atomic, replacement, order) };
++
++        let result = atomic.into_inner();
++        assert_eq!(result, replacement);
++        if !result.is_null() {
++            // SAFETY: The stored non-null pointer points to the selected live element.
++            assert_eq!(unsafe { result.read() }, values[index]);
++        }
++        assert_eq!(targets, values);
++    }
++}

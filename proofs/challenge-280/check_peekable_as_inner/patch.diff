@@ -1,0 +1,55 @@
+diff --git a/library/core/src/iter/adapters/peekable.rs b/library/core/src/iter/adapters/peekable.rs
+index 4bddc20..c9ddc5a 100644
+--- a/library/core/src/iter/adapters/peekable.rs
++++ b/library/core/src/iter/adapters/peekable.rs
+@@ -474,3 +474,50 @@ where
+         unsafe { SourceIter::as_inner(&mut self.iter) }
+     }
+ }
++
++#[cfg(kani)]
++mod verify_as_inner {
++    use crate::iter::SourceIter;
++    use crate::kani;
++    use crate::slice::Iter;
++
++    struct SliceSource<'a>(Iter<'a, u8>);
++
++    impl Iterator for SliceSource<'_> {
++        type Item = u8;
++
++        fn next(&mut self) -> Option<Self::Item> {
++            self.0.next().copied()
++        }
++    }
++
++    // SAFETY: Repeated calls return the same source field.
++    unsafe impl<'a> SourceIter for SliceSource<'a> {
++        type Source = Iter<'a, u8>;
++
++        unsafe fn as_inner(&mut self) -> &mut Self::Source {
++            &mut self.0
++        }
++    }
++
++    #[kani::proof]
++    #[kani::unwind(8)]
++    fn check_peekable_as_inner() {
++        let values: [u8; 4] = kani::any();
++        let len = kani::any_where::<usize, _>(|len| *len <= values.len());
++        let steps = kani::any_where::<usize, _>(|steps| *steps <= len);
++        let mut iter = SliceSource(values[..len].iter()).peekable();
++
++        // SAFETY: The temporary borrow neither extracts nor replaces the source.
++        let before = unsafe { SourceIter::as_inner(&mut iter) } as *mut _;
++        for index in 0..steps {
++            assert_eq!(iter.next(), Some(values[index]));
++        }
++        assert_eq!(iter.peek().copied(), values[..len].get(steps).copied());
++        // SAFETY: The source is still owned by the adapter, even when peek cached an item.
++        let after = unsafe { SourceIter::as_inner(&mut iter) };
++        assert_eq!(before, after as *mut _);
++        assert_eq!(after.as_slice(), &values[(steps + 1).min(len)..len]);
++        assert_eq!(iter.next(), values[..len].get(steps).copied());
++    }
++}

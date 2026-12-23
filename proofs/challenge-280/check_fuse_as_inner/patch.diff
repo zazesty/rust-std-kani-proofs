@@ -1,0 +1,60 @@
+diff --git a/library/core/src/iter/adapters/fuse.rs b/library/core/src/iter/adapters/fuse.rs
+index 11969ac..6c150a0 100644
+--- a/library/core/src/iter/adapters/fuse.rs
++++ b/library/core/src/iter/adapters/fuse.rs
+@@ -552,3 +552,55 @@ fn and_then_or_clear<T, U>(opt: &mut Option<T>, f: impl FnOnce(&mut T) -> Option
+     }
+     x
+ }
++
++#[cfg(kani)]
++mod verify_as_inner {
++    use crate::iter::{FusedIterator, SourceIter, TrustedFused};
++    use crate::kani;
++    use crate::slice::Iter;
++
++    struct SliceSource<'a>(Iter<'a, u8>);
++
++    impl Iterator for SliceSource<'_> {
++        type Item = u8;
++
++        fn next(&mut self) -> Option<u8> {
++            self.0.next().copied()
++        }
++    }
++
++    impl FusedIterator for SliceSource<'_> {}
++
++    // SAFETY: Fusedness is independent of the borrowed slice's lifetime.
++    unsafe impl TrustedFused for SliceSource<'_> {}
++
++    // SAFETY: The source always refers to the same iterator field.
++    unsafe impl<'a> SourceIter for SliceSource<'a> {
++        type Source = Iter<'a, u8>;
++
++        unsafe fn as_inner(&mut self) -> &mut Self::Source {
++            &mut self.0
++        }
++    }
++
++    #[kani::proof]
++    #[kani::unwind(9)]
++    fn check_fuse_as_inner() {
++        let values: [u8; 4] = kani::any();
++        let len = kani::any_where::<usize, _>(|len| *len <= values.len());
++        let steps = kani::any_where::<usize, _>(|steps| *steps <= len + 2);
++        let mut fused = SliceSource(values[..len].iter()).fuse();
++
++        // SAFETY: Neither access extracts or replaces the source.
++        let before = unsafe { SourceIter::as_inner(&mut fused) } as *mut _;
++        for index in 0..steps {
++            let expected = values[..len].get(index).copied();
++            assert_eq!(fused.next(), expected);
++        }
++        // SAFETY: The source stays in the fused iterator, even after exhaustion.
++        let after = unsafe { SourceIter::as_inner(&mut fused) };
++        assert_eq!(before, after as *mut _);
++        let remaining = &values[steps.min(len)..len];
++        assert_eq!(after.as_slice(), remaining);
++    }
++}
