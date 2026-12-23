@@ -1,0 +1,47 @@
+diff --git a/library/alloc/src/collections/btree/navigate.rs b/library/alloc/src/collections/btree/navigate.rs
+index d0a87cf..c0a1260 100644
+--- a/library/alloc/src/collections/btree/navigate.rs
++++ b/library/alloc/src/collections/btree/navigate.rs
+@@ -919,3 +919,42 @@ impl<K, V> NodeRef<marker::Dying, K, V, marker::LeafOrInternal> {
+         }
+     }
+ }
++
++#[cfg(kani)]
++mod verify_fv_drop_tree {
++    use super::NodeRef;
++    use crate::alloc::Global;
++    use core::{cell::Cell, kani};
++
++    #[kani::proof]
++    #[kani::unwind(4)]
++    fn check_btree_drop_tree() {
++        struct Track<'a>(&'a Cell<u8>);
++
++        impl Drop for Track<'_> {
++            fn drop(&mut self) {
++                self.0.set(self.0.get() + 1);
++            }
++        }
++
++        let initial = kani::any_where::<u8, _>(|count| *count < 254);
++        let first_key = Cell::new(initial);
++        let first_value = Cell::new(initial);
++        let second_key = Cell::new(initial);
++        let second_value = Cell::new(initial);
++        let mut root = NodeRef::new_leaf(Global);
++        {
++            let mut leaf = root.borrow_mut();
++            leaf.push(Track(&first_key), Track(&first_value));
++            leaf.push(Track(&second_key), Track(&second_value));
++        }
++
++        // SAFETY: The single leaf is the entire owned tree and both entries are initialized.
++        unsafe { root.forget_type().into_dying().drop_tree(Global) };
++
++        assert_eq!(first_key.get(), initial + 1);
++        assert_eq!(first_value.get(), initial + 1);
++        assert_eq!(second_key.get(), initial + 1);
++        assert_eq!(second_value.get(), initial + 1);
++    }
++}

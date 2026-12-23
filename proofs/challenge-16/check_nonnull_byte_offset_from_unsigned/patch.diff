@@ -1,0 +1,32 @@
+diff --git a/library/core/src/ptr/non_null.rs b/library/core/src/ptr/non_null.rs
+index 18423d0..cd2c78b 100644
+--- a/library/core/src/ptr/non_null.rs
++++ b/library/core/src/ptr/non_null.rs
+@@ -3076,3 +3076,27 @@ mod verify {
+         }
+     }
+ }
++
++#[cfg(kani)]
++mod verify_fv_nonnull_byte_offset_from_unsigned {
++    use super::NonNull;
++    use crate::kani;
++
++    #[kani::proof]
++    fn check_nonnull_byte_offset_from_unsigned() {
++        let mut storage = [0u32; 4];
++        let start = kani::any_where::<usize, _>(|start| *start <= storage.len());
++        let end = kani::any_where::<usize, _>(|end| start <= *end && *end <= storage.len());
++        let start_len = kani::any_where::<usize, _>(|len| *len <= storage.len() - start);
++        let end_len = kani::any_where::<usize, _>(|len| *len <= storage.len() - end);
++        let base = NonNull::from_mut(storage.as_mut_slice()).cast::<u32>();
++
++        // SAFETY: both offsets are within or one past the same array allocation.
++        let origin = unsafe { base.add(start) }.cast_slice(start_len);
++        let pointer = unsafe { base.add(end) }.cast_slice(end_len);
++        // SAFETY: both data pointers are from the same allocation, and end >= start.
++        let distance = unsafe { pointer.byte_offset_from_unsigned(origin) };
++
++        assert_eq!(distance, (end - start) * size_of::<u32>());
++    }
++}

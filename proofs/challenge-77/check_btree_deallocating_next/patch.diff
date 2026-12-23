@@ -1,0 +1,42 @@
+diff --git a/library/alloc/src/collections/btree/navigate.rs b/library/alloc/src/collections/btree/navigate.rs
+index d0a87cf..a504d8a 100644
+--- a/library/alloc/src/collections/btree/navigate.rs
++++ b/library/alloc/src/collections/btree/navigate.rs
+@@ -919,3 +919,37 @@ impl<K, V> NodeRef<marker::Dying, K, V, marker::LeafOrInternal> {
+         }
+     }
+ }
++
++#[cfg(kani)]
++mod verify_fv_deallocating_next {
++    use super::NodeRef;
++    use crate::alloc::Global;
++    use core::kani;
++
++    #[kani::proof]
++    #[kani::unwind(6)]
++    fn check_btree_deallocating_next() {
++        let values: [u16; 3] = kani::any();
++        let mut leaf = NodeRef::new_leaf(Global);
++        {
++            let mut node = leaf.borrow_mut();
++            for (key, value) in [2u8, 6, 10].into_iter().zip(values) {
++                node.push(key, value);
++            }
++        }
++        let root = leaf.forget_type();
++        let mut edge = root.into_dying().first_leaf_edge();
++        let pairs = [2u8, 6, 10].into_iter().zip(values);
++
++        for expected in pairs {
++            // SAFETY: Traversal only goes forward and only retains the newly returned edge.
++            let (next_edge, kv) = unsafe { edge.deallocating_next(Global) }.unwrap();
++            // SAFETY: The entry's node is live until the next step; consume its only KV handle now.
++            assert_eq!(unsafe { kv.into_key_val() }, expected);
++            edge = next_edge;
++        }
++
++        // SAFETY: This is the terminal edge, and there are no surviving KV handles.
++        assert!(unsafe { edge.deallocating_next(Global) }.is_none());
++    }
++}

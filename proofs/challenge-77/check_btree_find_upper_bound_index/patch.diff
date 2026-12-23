@@ -1,0 +1,71 @@
+diff --git a/library/alloc/src/collections/btree/search.rs b/library/alloc/src/collections/btree/search.rs
+index c26a536..65a4d6c 100644
+--- a/library/alloc/src/collections/btree/search.rs
++++ b/library/alloc/src/collections/btree/search.rs
+@@ -300,3 +300,66 @@ impl<BorrowType, K, V, Type> NodeRef<BorrowType, K, V, Type> {
+         }
+     }
+ }
++
++#[cfg(kani)]
++mod verify_fv_find_upper_bound_index {
++    use super::{NodeRef, SearchBound};
++    use crate::alloc::Global;
++    use core::kani;
++
++    #[kani::proof]
++    #[kani::unwind(8)]
++    fn check_btree_find_upper_bound_index() {
++        let base = kani::any_where::<u8, _>(|base| *base <= 249);
++        let keys = [base, base + 2, base + 4, base + 6];
++        let len = kani::any_where::<usize, _>(|len| *len <= keys.len());
++        let start = kani::any_where::<usize, _>(|start| *start <= len);
++        let needle: u8 = kani::any();
++        let mut root = NodeRef::new_leaf(Global);
++        {
++            let mut node = root.borrow_mut();
++            for &key in &keys[..len] {
++                node.push(key, ());
++            }
++        }
++
++        let make_bound = |kind| match kind {
++            0 => SearchBound::Included(&needle),
++            1 => SearchBound::Excluded(&needle),
++            2 => SearchBound::AllIncluded,
++            _ => SearchBound::AllExcluded,
++        };
++        let kind = kani::any::<u8>() % 4;
++        let remainder = &keys[start..len];
++        let (expected_index, expected_bound) = match make_bound(kind) {
++            SearchBound::Included(key) => {
++                let count = remainder.partition_point(|candidate| candidate <= key);
++                let next = if remainder.contains(key) { SearchBound::AllExcluded } else { make_bound(kind) };
++                (start + count, next)
++            }
++            SearchBound::Excluded(key) => {
++                let count = remainder.partition_point(|candidate| candidate < key);
++                let next = if remainder.contains(key) { SearchBound::AllIncluded } else { make_bound(kind) };
++                (start + count, next)
++            }
++            SearchBound::AllIncluded => (len, SearchBound::AllIncluded),
++            SearchBound::AllExcluded => (start, SearchBound::AllExcluded),
++        };
++
++        // SAFETY: start is a valid edge in this initialized, ordered leaf.
++        let (index, next) = unsafe { root.find_upper_bound_index(make_bound(kind), start) };
++        assert_eq!(index, expected_index);
++        match (next, expected_bound) {
++            (SearchBound::AllIncluded, SearchBound::AllIncluded)
++            | (SearchBound::AllExcluded, SearchBound::AllExcluded) => {}
++            (SearchBound::Included(actual), SearchBound::Included(expected))
++            | (SearchBound::Excluded(actual), SearchBound::Excluded(expected)) => {
++                assert!(core::ptr::eq(actual, expected));
++            }
++            _ => panic!("upper bound changed incorrectly"),
++        }
++
++        // SAFETY: The leaf is the entire owned tree and its entries have no destructors.
++        assert!(unsafe { root.into_dying().forget_type().deallocate_and_ascend(Global) }.is_none());
++    }
++}

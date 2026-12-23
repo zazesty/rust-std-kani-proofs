@@ -1,0 +1,50 @@
+diff --git a/library/alloc/src/collections/btree/navigate.rs b/library/alloc/src/collections/btree/navigate.rs
+index d0a87cf..94ba371 100644
+--- a/library/alloc/src/collections/btree/navigate.rs
++++ b/library/alloc/src/collections/btree/navigate.rs
+@@ -919,3 +919,45 @@ impl<K, V> NodeRef<marker::Dying, K, V, marker::LeafOrInternal> {
+         }
+     }
+ }
++
++#[cfg(kani)]
++mod verify_fv_find_leaf_edges_spanning_range {
++    use super::NodeRef;
++    use crate::alloc::Global;
++    use core::kani;
++
++    #[kani::proof]
++    #[kani::unwind(6)]
++    fn check_btree_find_leaf_edges_spanning_range() {
++        let keys = [2u8, 6, 10];
++        let len = kani::any_where::<usize, _>(|len| *len <= keys.len());
++        let lo = kani::any::<u8>();
++        let hi = kani::any_where::<u8, _>(|hi| lo <= *hi);
++        let mut leaf = NodeRef::new_leaf(Global);
++        {
++            let mut node = leaf.borrow_mut();
++            for &key in &keys[..len] {
++                node.push(key, ());
++            }
++        }
++        let root = leaf.forget_type();
++        let front = keys[..len].partition_point(|key| *key < lo);
++        let back = keys[..len].partition_point(|key| *key < hi);
++        {
++            // SAFETY: the result contains immutable handles into the same live node.
++            let result = unsafe { root.reborrow().find_leaf_edges_spanning_range(lo..hi) };
++            match (result.front, result.back) {
++                (Some(left), Some(right)) => {
++                    assert!(front < back);
++                    assert_eq!(left.idx(), front);
++                    assert_eq!(right.idx(), back);
++                }
++                (None, None) => assert_eq!(front, back),
++                _ => panic!("range returned only one edge"),
++            }
++        }
++
++        // SAFETY: the leaf is the whole tree and its entries have no destructors.
++        assert!(unsafe { root.into_dying().deallocate_and_ascend(Global) }.is_none());
++    }
++}

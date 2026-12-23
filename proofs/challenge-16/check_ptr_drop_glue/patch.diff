@@ -1,0 +1,45 @@
+diff --git a/library/core/src/ptr/mod.rs b/library/core/src/ptr/mod.rs
+index 9220ac5..6282aee 100644
+--- a/library/core/src/ptr/mod.rs
++++ b/library/core/src/ptr/mod.rs
+@@ -3147,3 +3147,40 @@ mod verify {
+     // in `maybe_uninit.rs`. A byte-granular post-read yields a spurious
+     // counterexample for multi-byte types in this Kani version, so left out.
+ }
++
++#[cfg(kani)]
++mod verify_fv_drop_glue {
++    use super::drop_glue;
++    use crate::cell::Cell;
++    use crate::kani;
++    use crate::mem::ManuallyDrop;
++
++    struct Field<'a> {
++        drops: &'a Cell<u8>,
++        delta: u8,
++    }
++
++    impl Drop for Field<'_> {
++        fn drop(&mut self) {
++            self.drops.set(self.drops.get().wrapping_add(self.delta));
++        }
++    }
++
++    #[kani::proof]
++    fn check_ptr_drop_glue() {
++        let first: u8 = kani::any();
++        let second: u8 = kani::any();
++        let drops_a = Cell::new(0);
++        let drops_b = Cell::new(0);
++        let mut value = ManuallyDrop::new((
++            Field { drops: &drops_a, delta: first },
++            Field { drops: &drops_b, delta: second },
++        ));
++
++        // SAFETY: both fields are initialized, and ManuallyDrop disarms automatic destruction.
++        unsafe { drop_glue(&mut *value) };
++
++        assert_eq!(drops_a.get(), first);
++        assert_eq!(drops_b.get(), second);
++    }
++}

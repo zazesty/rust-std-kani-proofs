@@ -1,0 +1,37 @@
+diff --git a/library/alloc/src/collections/btree/navigate.rs b/library/alloc/src/collections/btree/navigate.rs
+index d0a87cf..89bb0fb 100644
+--- a/library/alloc/src/collections/btree/navigate.rs
++++ b/library/alloc/src/collections/btree/navigate.rs
+@@ -919,3 +919,32 @@ impl<K, V> NodeRef<marker::Dying, K, V, marker::LeafOrInternal> {
+         }
+     }
+ }
++
++#[cfg(kani)]
++mod verify_fv_lazy_deallocating_next_back_unchecked {
++    use super::NodeRef;
++    use crate::alloc::Global;
++    use core::kani;
++
++    #[kani::proof]
++    #[kani::unwind(6)]
++    fn check_btree_lazy_deallocating_next_back_unchecked() {
++        let values: [u16; 3] = kani::any();
++        let pairs = [2u8, 6, 10].into_iter().zip(values);
++        let mut leaf = NodeRef::new_leaf(Global);
++        {
++            let mut node = leaf.borrow_mut();
++            for (key, value) in pairs.clone() {
++                node.push(key, value);
++            }
++        }
++        let mut range = leaf.forget_type().into_dying().full_range();
++        for expected in pairs.rev() {
++            // SAFETY: Each call visits a distinct initialized entry in reverse order.
++            let kv = unsafe { range.deallocating_next_back_unchecked(Global) };
++            // SAFETY: The entry's node is still live, and the handle is consumed here.
++            assert_eq!(unsafe { kv.into_key_val() }, expected);
++        }
++        range.deallocating_end(Global);
++    }
++}

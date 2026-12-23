@@ -1,0 +1,48 @@
+diff --git a/library/core/src/iter/traits/collect.rs b/library/core/src/iter/traits/collect.rs
+index cf79cea..bfcc2b5 100644
+--- a/library/core/src/iter/traits/collect.rs
++++ b/library/core/src/iter/traits/collect.rs
+@@ -729,3 +729,43 @@ impl_extend_tuple!(
+     (K, ExK, 10),
+     (L, ExL, 11)
+ );
++
++#[cfg(kani)]
++mod verify_fv_extend_one_tuple_unchecked {
++    use crate::kani;
++
++    struct Slot {
++        value: Option<u16>,
++        reserved: usize,
++    }
++
++    impl Extend<u16> for Slot {
++        fn extend<I: IntoIterator<Item = u16>>(&mut self, iter: I) {
++            for item in iter {
++                assert!(self.value.replace(item).is_none());
++            }
++        }
++
++        fn extend_reserve(&mut self, additional: usize) {
++            assert!(additional <= usize::from(self.value.is_none()));
++            self.reserved = additional;
++        }
++
++        unsafe fn extend_one_unchecked(&mut self, item: u16) {
++            assert_eq!(self.reserved, 1);
++            assert!(self.value.replace(item).is_none());
++            self.reserved = 0;
++        }
++    }
++
++    #[kani::proof]
++    fn check_iter_extend_one_tuple_unchecked() {
++        let first: u16 = kani::any();
++        let mut slots = (Slot { value: None, reserved: 0 },);
++        slots.extend_reserve(1);
++        // SAFETY: the tuple reserved one slot in its component.
++        unsafe { slots.extend_one_unchecked((first,)) };
++        assert_eq!(slots.0.value, Some(first));
++        assert_eq!(slots.0.reserved, 0);
++    }
++}

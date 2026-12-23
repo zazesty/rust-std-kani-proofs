@@ -1,0 +1,24 @@
+{
+  "verified": true,
+  "harness_name": "check_nonnull_byte_offset_from_unsigned",
+  "source_relpath": "library/core/src/ptr/non_null.rs",
+  "integrity": {
+    "ok": true,
+    "errors": [],
+    "files": [
+      "library/core/src/ptr/non_null.rs"
+    ],
+    "harnesses": [
+      "check_nonnull_byte_offset_from_unsigned"
+    ],
+    "touches_unsafe": true
+  },
+  "kani_seconds": 46.66,
+  "peak_rss_mb": 1604.2,
+  "neg_control_passed": true,
+  "neg_control_seconds": 46.47,
+  "upstream_commit": "d515b96d0bfd704d74569791b340ea0e5ba96176",
+  "kani_commit": "a45968896249b9b7b2547fa73a1550a4822883a5",
+  "error": "",
+  "output_tail": ""
+}

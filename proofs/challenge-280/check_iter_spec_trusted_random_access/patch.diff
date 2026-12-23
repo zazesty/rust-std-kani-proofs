@@ -1,0 +1,33 @@
+diff --git a/library/core/src/iter/adapters/zip.rs b/library/core/src/iter/adapters/zip.rs
+index a5dc7e5..de2d688 100644
+--- a/library/core/src/iter/adapters/zip.rs
++++ b/library/core/src/iter/adapters/zip.rs
+@@ -679,3 +679,28 @@ impl<A: TrustedLen, B: TrustedLen> SpecFold for Zip<A, B> {
+         accum
+     }
+ }
++
++#[cfg(kani)]
++mod verify_fv_spec_trusted_random_access {
++    use super::SpecTrustedRandomAccess;
++    use crate::cell::Cell;
++    use crate::kani;
++
++    #[kani::proof]
++    fn check_iter_spec_trusted_random_access() {
++        let values: [u16; 5] = kani::any();
++        let skipped = kani::any_where::<usize, _>(|skipped| *skipped < values.len());
++        let offset = kani::any_where::<usize, _>(|offset| *offset < values.len() - skipped);
++        let mask: u16 = kani::any();
++        let calls = Cell::new(0usize);
++        let mut iter = values[skipped..].iter().map(|value| {
++            calls.set(calls.get() + 1);
++            *value ^ mask
++        });
++
++        // SAFETY: the mapped slice iterator supports trusted random access, and offset is in bounds.
++        let result = unsafe { SpecTrustedRandomAccess::try_get_unchecked(&mut iter, offset) };
++        assert_eq!(result, values[skipped + offset] ^ mask);
++        assert_eq!(calls.get(), 1);
++    }
++}

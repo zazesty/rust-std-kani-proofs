@@ -1,0 +1,46 @@
+diff --git a/library/alloc/src/collections/btree/navigate.rs b/library/alloc/src/collections/btree/navigate.rs
+index d0a87cf..08ed747 100644
+--- a/library/alloc/src/collections/btree/navigate.rs
++++ b/library/alloc/src/collections/btree/navigate.rs
+@@ -919,3 +919,41 @@ impl<K, V> NodeRef<marker::Dying, K, V, marker::LeafOrInternal> {
+         }
+     }
+ }
++
++#[cfg(kani)]
++mod verify_fv_perform_next_unchecked {
++    use super::NodeRef;
++    use crate::alloc::Global;
++    use core::kani;
++
++    #[kani::proof]
++    #[kani::unwind(6)]
++    fn check_btree_perform_next_unchecked() {
++        let values: [u16; 3] = kani::any();
++        let mut leaf = NodeRef::new_leaf(Global);
++        {
++            let mut node = leaf.borrow_mut();
++            for (key, value) in [2u8, 6, 10].into_iter().zip(values) {
++                node.push(key, value);
++            }
++        }
++        let root = leaf.forget_type();
++        {
++            let mut edge = root.reborrow().first_leaf_edge();
++            for expected in [2u8, 6, 10].into_iter().zip(values) {
++                // SAFETY: Each of the three calls has an unvisited KV on its right.
++                let actual = unsafe {
++                    edge.perform_next_unchecked(|kv| {
++                        let (key, value) = kv.reborrow().into_kv();
++                        (*key, *value)
++                    })
++                };
++                assert_eq!(actual, expected);
++            }
++            assert!(edge.right_kv().is_err());
++        }
++
++        // SAFETY: The root is the only allocation, nothing borrows it, and its entries are Copy.
++        assert!(unsafe { root.into_dying().deallocate_and_ascend(Global) }.is_none());
++    }
++}

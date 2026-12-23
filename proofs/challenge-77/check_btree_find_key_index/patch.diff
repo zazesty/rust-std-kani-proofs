@@ -1,0 +1,49 @@
+diff --git a/library/alloc/src/collections/btree/search.rs b/library/alloc/src/collections/btree/search.rs
+index c26a536..ab76e60 100644
+--- a/library/alloc/src/collections/btree/search.rs
++++ b/library/alloc/src/collections/btree/search.rs
+@@ -300,3 +300,44 @@ impl<BorrowType, K, V, Type> NodeRef<BorrowType, K, V, Type> {
+         }
+     }
+ }
++
++#[cfg(kani)]
++mod verify_fv_find_key_index {
++    use super::{NodeRef, IndexResult};
++    use crate::alloc::Global;
++    use core::kani;
++
++    #[kani::proof]
++    #[kani::unwind(8)]
++    fn check_btree_find_key_index() {
++        let base = kani::any_where::<u8, _>(|base| *base <= 249);
++        let keys = [base, base + 2, base + 4, base + 6];
++        let len = kani::any_where::<usize, _>(|len| *len <= keys.len());
++        let start = kani::any_where::<usize, _>(|start| *start <= len);
++        let needle: u8 = kani::any();
++        let mut root = NodeRef::new_leaf(Global);
++        {
++            let mut node = root.borrow_mut();
++            for &key in &keys[..len] {
++                node.push(key, ());
++            }
++        }
++
++        let expected = start + keys[start..len].partition_point(|key| *key < needle);
++        // SAFETY: start is a valid edge, including the terminal edge at len.
++        let result = unsafe { root.find_key_index(&needle, start) };
++        match result {
++            IndexResult::KV(index) => {
++                assert_eq!(index, expected);
++                assert_eq!(keys[..len].get(index), Some(&needle));
++            }
++            IndexResult::Edge(index) => {
++                assert_eq!(index, expected);
++                assert_ne!(keys[..len].get(index), Some(&needle));
++            }
++        }
++
++        // SAFETY: The leaf is the entire owned tree and its entries have no destructors.
++        assert!(unsafe { root.into_dying().forget_type().deallocate_and_ascend(Global) }.is_none());
++    }
++}

@@ -1,0 +1,46 @@
+diff --git a/library/core/src/intrinsics/mod.rs b/library/core/src/intrinsics/mod.rs
+index 30a1851..a66bc0d 100644
+--- a/library/core/src/intrinsics/mod.rs
++++ b/library/core/src/intrinsics/mod.rs
+@@ -5098,3 +5098,41 @@ mod verify {
+ pub fn return_address() -> *const () {
+     core::ptr::null()
+ }
++
++#[cfg(kani)]
++mod verify_fv_offset {
++    use super::offset;
++    use crate::{kani, ptr};
++
++    #[kani::proof]
++    fn check_intrinsic_offset() {
++        let original: [u16; 6] = kani::any();
++        let mut values = original;
++        let len = values.len();
++        let start = kani::any_where::<usize, _>(|index| *index <= len);
++        let end = kani::any_where::<usize, _>(|index| *index <= len);
++        let forward = kani::any_where::<usize, _>(|index| start <= *index && *index <= len);
++        let replacement: u16 = kani::any();
++
++        let base = values.as_mut_ptr();
++        // SAFETY: all indices are inside or one past the same array, and all deltas fit.
++        let signed = unsafe {
++            offset(base.cast_const().wrapping_add(start), end as isize - start as isize)
++        };
++        // SAFETY: forward is at or after start and bounded by the array length.
++        let unsigned = unsafe { offset(base.wrapping_add(start), forward - start) };
++
++        assert!(ptr::eq(signed, base.cast_const().wrapping_add(end)));
++        assert!(ptr::eq(unsigned, base.wrapping_add(forward)));
++
++        if end < len {
++            // SAFETY: the result points to the initialized element at end.
++            assert_eq!(unsafe { signed.read() }, original[end]);
++        }
++        if forward < len {
++            // SAFETY: the result points to the writable element at forward.
++            unsafe { unsigned.write(replacement) };
++            assert_eq!(values[forward], replacement);
++        }
++    }
++}

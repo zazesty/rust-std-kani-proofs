@@ -1,0 +1,57 @@
+diff --git a/library/core/src/iter/traits/collect.rs b/library/core/src/iter/traits/collect.rs
+index cf79cea..bd321be 100644
+--- a/library/core/src/iter/traits/collect.rs
++++ b/library/core/src/iter/traits/collect.rs
+@@ -571,6 +571,52 @@ where
+         move |item| unsafe { collection.extend_one_unchecked(item) }
+     }
+ 
++
++    #[cfg(kani)]
++    use crate::kani;
++
++    #[cfg(kani)]
++    #[kani::proof]
++    fn check_iter_unchecked_extender() {
++        struct Fixed {
++            data: [u16; 4],
++            len: usize,
++        }
++
++        impl Extend<u16> for Fixed {
++            fn extend<I: IntoIterator<Item = u16>>(&mut self, iter: I) {
++                for value in iter {
++                    self.data[self.len] = value;
++                    self.len += 1;
++                }
++            }
++
++            unsafe fn extend_one_unchecked(&mut self, value: u16) {
++                // SAFETY: unchecked_extender's caller provides space for each item.
++                unsafe { *self.data.get_unchecked_mut(self.len) = value };
++                self.len += 1;
++            }
++        }
++
++        let data: [u16; 4] = kani::any();
++        let len = kani::any_where::<usize, _>(|len| *len <= 2);
++        let first: u16 = kani::any();
++        let second: u16 = kani::any();
++        let mut buffer = Fixed { data, len };
++        {
++            // SAFETY: at least two slots remain, and only two items are passed to the closure.
++            let mut push = unsafe { unchecked_extender(&mut buffer) };
++            push(first);
++            push(second);
++        }
++
++        let mut expected = data;
++        expected[len] = first;
++        expected[len + 1] = second;
++        assert_eq!(buffer.len, len + 2);
++        assert_eq!(buffer.data, expected);
++    }
++
+     impl<ExtendT, I, T> SpecExtend<I> for ExtendT
+     where
+         ExtendT: Extend<T>,
