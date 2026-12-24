@@ -1,0 +1,37 @@
+diff --git a/library/core/src/slice/mod.rs b/library/core/src/slice/mod.rs
+index f219789..dcf3e65 100644
+--- a/library/core/src/slice/mod.rs
++++ b/library/core/src/slice/mod.rs
+@@ -6157,3 +6157,32 @@ mod verify {
+     check_copy_from_slice_for!(check_copy_from_slice_u64, check_copy_from_slice_value_u64, u64);
+     check_copy_from_slice_for!(check_copy_from_slice_char, check_copy_from_slice_value_char, char);
+ }
++
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_fv_slice_as_chunks_unchecked_mut {
++    use crate::kani;
++
++    #[kani::proof]
++    fn check_slice_as_chunks_unchecked_mut() {
++        let mut data: [u8; 6] = kani::any();
++        let num_chunks: usize = kani::any();
++        kani::assume(num_chunks <= 3);
++        let new_val: u8 = kani::any();
++        let c: usize = kani::any();
++        {
++            let slice = &mut data[..num_chunks * 2];
++            // SAFETY: N == 2 != 0 and slice.len() is a multiple of 2.
++            let chunks: &mut [[u8; 2]] = unsafe { slice.as_chunks_unchecked_mut::<2>() };
++            assert_eq!(chunks.len(), num_chunks);
++            if num_chunks > 0 {
++                kani::assume(c < num_chunks);
++                chunks[c][1] = new_val;
++            }
++        }
++        if num_chunks > 0 {
++            assert_eq!(data[c * 2 + 1], new_val);
++        }
++    }
++}

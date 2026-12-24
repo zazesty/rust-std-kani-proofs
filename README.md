@@ -5,32 +5,32 @@ Mechanically verified Kani proof harnesses and negative-control receipts for Rus
 ## Scoreboard
 
 <!-- SCOREBOARD:START -->
-- **Harnesses proved safe:** 399
-- **Unsafe functions covered:** 395
-- **Challenges touched:** 19
+- **Harnesses proved safe:** 429
+- **Unsafe functions covered:** 425
+- **Challenges touched:** 20
 
 | Date | Challenge | Crate::Fn | Harness | Unsafe | Kani (s) | Peak RSS (MB) |
 |---|---|---|---|---|---|---|
-| 2026-12-24 | #382 | `alloc::rc::Rc::drop_slow` | `check_rc_drop_slow` | yes | 36.53 | 1601.5 |
-| 2026-12-24 | #382 | `alloc::rc::Rc::copy_from_slice` | `check_rc_copy_from_slice` | yes | 40.06 | 1603.0 |
-| 2026-12-24 | #656 | `core::num::NonZero::<usize>::unchecked_mul` | `check_nonzero_usize_unchecked_mul_full_domain` | yes | 62.59 | 1605.0 |
-| 2026-12-24 | #656 | `core::num::NonZero::<u64>::unchecked_mul` | `check_nonzero_u64_unchecked_mul_wide_by_eight` | yes | 35.45 | 1604.2 |
-| 2026-12-24 | #656 | `core::num::NonZero::<u64>::unchecked_mul` | `check_nonzero_u64_unchecked_mul_full_domain` | yes | 63.04 | 1603.6 |
-| 2026-12-24 | #656 | `core::num::NonZero::<u32>::unchecked_mul` | `check_nonzero_u32_unchecked_mul_full_domain` | yes | 41.67 | 1604.6 |
-| 2026-12-24 | #656 | `core::num::NonZero::<u128>::unchecked_mul` | `check_nonzero_u128_unchecked_mul_wide_by_eight` | yes | 35.13 | 1605.1 |
-| 2026-12-24 | #656 | `core::num::NonZero::<isize>::unchecked_mul` | `check_nonzero_isize_unchecked_mul_wide_by_eight` | yes | 37.11 | 1606.4 |
-| 2026-12-24 | #656 | `core::num::NonZero::<i64>::unchecked_mul` | `check_nonzero_i64_unchecked_mul_wide_by_eight` | yes | 35.61 | 1604.8 |
-| 2026-12-24 | #656 | `core::num::NonZero::<i64>::unchecked_mul` | `check_nonzero_i64_unchecked_mul_full_domain` | yes | 52.49 | 1602.3 |
-| 2026-12-24 | #656 | `core::num::NonZero::<i32>::unchecked_mul` | `check_nonzero_i32_unchecked_mul_full_domain` | yes | 43.8 | 1603.3 |
-| 2026-12-24 | #656 | `core::num::NonZero::<i128>::unchecked_mul` | `check_nonzero_i128_unchecked_mul_wide_by_eight` | yes | 35.62 | 1602.7 |
-| 2026-12-24 | #83 | `core::intrinsics::atomic_store::<u8, ORD, true>` | `check_intrinsic_atomic_store_volatile_u8` | yes | 35.61 | 1607.1 |
-| 2026-12-24 | #83 | `core::intrinsics::atomic_store::<u64, ORD, true>` | `check_intrinsic_atomic_store_volatile_u64` | yes | 35.53 | 1607.4 |
-| 2026-12-24 | #83 | `core::intrinsics::atomic_store::<u16, ORD, true>` | `check_intrinsic_atomic_store_volatile_u16` | yes | 36.09 | 1608.3 |
-| 2026-12-24 | #83 | `core::intrinsics::atomic_load::<u8, ORD, true>` | `check_intrinsic_atomic_load_volatile_u8` | yes | 35.39 | 1604.7 |
-| 2026-12-24 | #83 | `core::intrinsics::atomic_load::<u64, ORD, true>` | `check_intrinsic_atomic_load_volatile_u64` | yes | 35.76 | 1601.6 |
-| 2026-12-24 | #83 | `core::intrinsics::atomic_load::<u16, ORD, true>` | `check_intrinsic_atomic_load_volatile_u16` | yes | 36.08 | 1603.7 |
-| 2026-12-24 | #282 | `core::ops::IndexRange::next_unchecked` | `check_index_range_next_unchecked` | yes | 35.8 | 1604.0 |
-| 2026-12-24 | #282 | `core::ops::IndexRange::next_back_unchecked` | `check_index_range_next_back_unchecked` | yes | 36.07 | 1603.7 |
+| 2026-12-24 | #284 | `alloc::vec::Vec::split_at_spare_mut_with_len` | `check_vec_split_at_spare_mut_with_len` | yes | 33.96 | 1601.9 |
+| 2026-12-24 | #284 | `alloc::vec::Vec::set_len` | `check_vec_set_len` | yes | 33.76 | 1598.9 |
+| 2026-12-24 | #284 | `alloc::vec::Vec::from_raw_parts_in` | `check_vec_from_raw_parts_in` | yes | 33.82 | 1603.7 |
+| 2026-12-24 | #284 | `alloc::vec::Vec::from_raw_parts` | `check_vec_from_raw_parts` | yes | 34.17 | 1603.0 |
+| 2026-12-24 | #284 | `alloc::vec::Vec::from_parts_in` | `check_vec_from_parts_in` | yes | 33.82 | 1602.7 |
+| 2026-12-24 | #284 | `alloc::vec::Vec::from_parts` | `check_vec_from_parts` | yes | 33.93 | 1600.6 |
+| 2026-12-24 | #286 | `alloc::collections::vec_deque::VecDeque::push_unchecked` | `check_vec_deque_push_unchecked` | yes | 36.41 | 1603.2 |
+| 2026-12-24 | #286 | `alloc::collections::vec_deque::VecDeque::buffer_write` | `check_vec_deque_buffer_write` | yes | 35.86 | 1602.3 |
+| 2026-12-24 | #286 | `alloc::collections::vec_deque::VecDeque::buffer_read` | `check_vec_deque_buffer_read` | yes | 35.84 | 1600.5 |
+| 2026-12-24 | #286 | `alloc::collections::vec_deque::VecDeque::buffer_range` | `check_vec_deque_buffer_range` | yes | 37.0 | 1602.1 |
+| 2026-12-24 | #284 | `alloc::vec::Vec::append_elements` | `check_vec_append_elements` | yes | 36.92 | 1601.4 |
+| 2026-12-24 | #61 | `alloc::string::String::from_utf8_unchecked` | `check_string_from_utf8_unchecked` | yes | 35.32 | 1600.7 |
+| 2026-12-24 | #281 | `core::slice::<impl [T]>::swap_unchecked` | `check_slice_swap_unchecked` | yes | 35.54 | 1781.4 |
+| 2026-12-24 | #281 | `core::slice::<impl [T]>::split_at_mut_unchecked` | `check_slice_split_at_mut_unchecked` | yes | 34.98 | 1777.5 |
+| 2026-12-24 | #281 | `core::slice::<impl [T]>::get_unchecked_mut` | `check_slice_get_unchecked_mut` | yes | 34.81 | 1771.5 |
+| 2026-12-24 | #281 | `core::slice::<impl [T]>::get_unchecked` | `check_slice_get_unchecked` | yes | 35.15 | 1773.6 |
+| 2026-12-24 | #281 | `core::slice::<impl [T]>::get_disjoint_unchecked_mut` | `check_slice_get_disjoint_unchecked_mut` | yes | 35.9 | 1780.3 |
+| 2026-12-24 | #281 | `core::slice::<impl [T]>::as_chunks_unchecked_mut` | `check_slice_as_chunks_unchecked_mut` | yes | 34.7 | 1774.0 |
+| 2026-12-24 | #281 | `core::slice::<impl [T]>::as_chunks_unchecked` | `check_slice_as_chunks_unchecked` | yes | 34.85 | 1774.3 |
+| 2026-12-24 | #771 | `alloc::ffi::c_str::CString::from_vec_with_nul_unchecked` | `check_cstring_from_vec_with_nul_unchecked` | yes | 38.0 | 1600.0 |
 <!-- SCOREBOARD:END -->
 
 ## Verification & Anti-Cheat Contract

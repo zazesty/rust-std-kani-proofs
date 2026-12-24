@@ -1,0 +1,42 @@
+diff --git a/library/core/src/io/borrowed_buf.rs b/library/core/src/io/borrowed_buf.rs
+index 2cc1ebb..3ee4a5e 100644
+--- a/library/core/src/io/borrowed_buf.rs
++++ b/library/core/src/io/borrowed_buf.rs
+@@ -470,3 +470,37 @@ impl<'a, T: Default + Copy> BorrowedCursor<'a, T> {
+         unsafe { self.unfilled_slice().assume_init_mut() }
+     }
+ }
++
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_fv_borrowed_cursor_add_filled {
++    use super::*;
++    use crate::kani;
++
++    #[kani::proof]
++    fn check_borrowed_cursor_add_filled() {
++        let mut storage: [u8; 4] = kani::any();
++        let expected = storage;
++        let len: usize = kani::any();
++        kani::assume(len <= 4);
++        let n: usize = kani::any();
++        kani::assume(n <= len);
++        let mut buf = BorrowedBuf::from(&mut storage[..len]);
++        {
++            let mut cursor = buf.unfilled();
++            unsafe {
++                cursor.add_filled(n);
++            }
++            assert_eq!(cursor.written(), n);
++            assert_eq!(cursor.capacity(), len - n);
++        }
++        let filled = buf.filled();
++        assert_eq!(filled.len(), n);
++        if n > 0 {
++            let idx: usize = kani::any();
++            kani::assume(idx < n);
++            assert_eq!(filled[idx], expected[idx]);
++        }
++    }
++}

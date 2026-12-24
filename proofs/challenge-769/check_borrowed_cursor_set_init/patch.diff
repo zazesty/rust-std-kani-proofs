@@ -1,0 +1,39 @@
+diff --git a/library/core/src/io/borrowed_buf.rs b/library/core/src/io/borrowed_buf.rs
+index 2cc1ebb..19dc60d 100644
+--- a/library/core/src/io/borrowed_buf.rs
++++ b/library/core/src/io/borrowed_buf.rs
+@@ -470,3 +470,34 @@ impl<'a, T: Default + Copy> BorrowedCursor<'a, T> {
+         unsafe { self.unfilled_slice().assume_init_mut() }
+     }
+ }
++
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_fv_borrowed_cursor_set_init {
++    use super::*;
++    use crate::kani;
++
++    #[kani::proof]
++    fn check_borrowed_cursor_set_init() {
++        let vals: [u8; 4] = kani::any();
++        let len: usize = kani::any();
++        kani::assume(len <= 4);
++        let mut storage = [
++            MaybeUninit::new(vals[0]),
++            MaybeUninit::new(vals[1]),
++            MaybeUninit::new(vals[2]),
++            MaybeUninit::new(vals[3]),
++        ];
++        let mut buf: BorrowedBuf<'_, u8> = BorrowedBuf::from(&mut storage[..len]);
++        {
++            let mut cursor = buf.unfilled();
++            assert!(!cursor.is_init());
++            unsafe {
++                cursor.set_init();
++            }
++            assert!(cursor.is_init());
++        }
++        assert!(buf.is_init());
++    }
++}

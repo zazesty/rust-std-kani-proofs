@@ -1,0 +1,36 @@
+diff --git a/library/alloc/src/vec/mod.rs b/library/alloc/src/vec/mod.rs
+index 1bdec5a..0cc0fee 100644
+--- a/library/alloc/src/vec/mod.rs
++++ b/library/alloc/src/vec/mod.rs
+@@ -4898,3 +4898,31 @@ mod verify {
+         }
+     }
+ }
++
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_fv_vec_split_at_spare_mut_with_len {
++    use super::Vec;
++    use core::kani;
++
++    #[kani::proof]
++    fn check_vec_split_at_spare_mut_with_len() {
++        let a: u16 = kani::any();
++        let b: u16 = kani::any();
++        let mut v = Vec::with_capacity(4);
++        v.push(a);
++        // SAFETY: We initialize spare[0] before incrementing *len by 1.
++        unsafe {
++            let (init, spare, len) = v.split_at_spare_mut_with_len();
++            assert_eq!(init.len(), 1);
++            assert_eq!(init[0], a);
++            assert!(spare.len() >= 3);
++            spare[0].write(b);
++            *len += 1;
++        }
++        assert_eq!(v.len(), 2);
++        assert_eq!(v[0], a);
++        assert_eq!(v[1], b);
++    }
++}

@@ -1,0 +1,32 @@
+diff --git a/library/alloc/src/vec/mod.rs b/library/alloc/src/vec/mod.rs
+index 1bdec5a..b83b164 100644
+--- a/library/alloc/src/vec/mod.rs
++++ b/library/alloc/src/vec/mod.rs
+@@ -4898,3 +4898,27 @@ mod verify {
+         }
+     }
+ }
++
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_fv_vec_from_parts {
++    use super::Vec;
++    use core::kani;
++
++    #[kani::proof]
++    fn check_vec_from_parts() {
++        let a: u16 = kani::any();
++        let b: u16 = kani::any();
++        let mut v = Vec::with_capacity(4);
++        v.push(a);
++        v.push(b);
++        let (ptr, len, cap) = v.into_parts();
++        // SAFETY: ptr, len, cap come directly from Vec::into_parts.
++        let rebuilt = unsafe { Vec::from_parts(ptr, len, cap) };
++        assert_eq!(rebuilt.len(), 2);
++        assert_eq!(rebuilt.capacity(), cap);
++        assert_eq!(rebuilt[0], a);
++        assert_eq!(rebuilt[1], b);
++    }
++}

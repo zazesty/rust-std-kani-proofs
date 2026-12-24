@@ -1,0 +1,44 @@
+diff --git a/library/alloc/src/ffi/c_str.rs b/library/alloc/src/ffi/c_str.rs
+index d13808e..0d4566d 100644
+--- a/library/alloc/src/ffi/c_str.rs
++++ b/library/alloc/src/ffi/c_str.rs
+@@ -1316,3 +1316,39 @@ impl core::error::Error for IntoStringError {
+         Some(&self.error)
+     }
+ }
++
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_fv_cstring_from_vec_with_nul_unchecked {
++    use super::CString;
++    use crate::vec::Vec;
++    use core::kani;
++
++    #[kani::proof]
++    #[kani::unwind(8)]
++    fn check_cstring_from_vec_with_nul_unchecked() {
++        let b0: u8 = kani::any_where(|b| *b != 0);
++        let b1: u8 = kani::any_where(|b| *b != 0);
++        let len: usize = kani::any();
++        kani::assume(len <= 2);
++        let arr = [b0, b1];
++        let mut v = Vec::with_capacity(len + 1);
++        let mut i = 0;
++        while i < len {
++            v.push(arr[i]);
++            i += 1;
++        }
++        v.push(0);
++        // SAFETY: v ends with a single nul byte and has no interior nul bytes.
++        let cs = unsafe { CString::from_vec_with_nul_unchecked(v) };
++        let bytes = cs.as_bytes_with_nul();
++        assert_eq!(bytes.len(), len + 1);
++        assert_eq!(bytes[len], 0);
++        if len > 0 {
++            let idx: usize = kani::any();
++            kani::assume(idx < len);
++            assert_eq!(bytes[idx], arr[idx]);
++        }
++    }
++}

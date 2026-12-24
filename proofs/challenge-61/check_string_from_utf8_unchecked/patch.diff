@@ -1,0 +1,42 @@
+diff --git a/library/alloc/src/string.rs b/library/alloc/src/string.rs
+index 1e3861b..83a444b 100644
+--- a/library/alloc/src/string.rs
++++ b/library/alloc/src/string.rs
+@@ -3845,3 +3845,37 @@ impl From<char> for String {
+         c.to_string()
+     }
+ }
++
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_fv_string_from_utf8_unchecked {
++    use super::String;
++    use crate::vec::Vec;
++    use core::kani;
++
++    #[kani::proof]
++    #[kani::unwind(8)]
++    fn check_string_from_utf8_unchecked() {
++        let b0: u8 = kani::any_where(|b| *b < 128);
++        let b1: u8 = kani::any_where(|b| *b < 128);
++        let b2: u8 = kani::any_where(|b| *b < 128);
++        let len: usize = kani::any();
++        kani::assume(len <= 3);
++        let arr = [b0, b1, b2];
++        let mut v = Vec::with_capacity(len);
++        let mut i = 0;
++        while i < len {
++            v.push(arr[i]);
++            i += 1;
++        }
++        // SAFETY: All bytes are valid ASCII, hence valid UTF-8.
++        let s = unsafe { String::from_utf8_unchecked(v) };
++        assert_eq!(s.len(), len);
++        if len > 0 {
++            let idx: usize = kani::any();
++            kani::assume(idx < len);
++            assert_eq!(s.as_bytes()[idx], arr[idx]);
++        }
++    }
++}

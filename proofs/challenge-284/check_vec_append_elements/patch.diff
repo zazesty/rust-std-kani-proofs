@@ -1,0 +1,36 @@
+diff --git a/library/alloc/src/vec/mod.rs b/library/alloc/src/vec/mod.rs
+index 1bdec5a..98e1d86 100644
+--- a/library/alloc/src/vec/mod.rs
++++ b/library/alloc/src/vec/mod.rs
+@@ -4898,3 +4898,31 @@ mod verify {
+         }
+     }
+ }
++
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_fv_vec_append_elements {
++    use super::Vec;
++    use core::kani;
++
++    #[kani::proof]
++    fn check_vec_append_elements() {
++        let a: u16 = kani::any();
++        let src: [u16; 3] = kani::any();
++        let n: usize = kani::any();
++        kani::assume(n <= 3);
++        let mut v = Vec::with_capacity(4);
++        v.push(a);
++        let slice = &src[..n];
++        // SAFETY: slice is valid for reads of n Copy elements and does not alias v.
++        unsafe { v.append_elements(slice as *const [u16]) };
++        assert_eq!(v.len(), 1 + n);
++        assert_eq!(v[0], a);
++        if n > 0 {
++            let idx: usize = kani::any();
++            kani::assume(idx < n);
++            assert_eq!(v[1 + idx], src[idx]);
++        }
++    }
++}

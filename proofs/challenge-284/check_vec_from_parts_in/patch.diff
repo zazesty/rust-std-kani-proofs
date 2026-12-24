@@ -1,0 +1,33 @@
+diff --git a/library/alloc/src/vec/mod.rs b/library/alloc/src/vec/mod.rs
+index 1bdec5a..ab792f8 100644
+--- a/library/alloc/src/vec/mod.rs
++++ b/library/alloc/src/vec/mod.rs
+@@ -4898,3 +4898,28 @@ mod verify {
+         }
+     }
+ }
++
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_fv_vec_from_parts_in {
++    use super::Vec;
++    use crate::alloc::Global;
++    use core::kani;
++
++    #[kani::proof]
++    fn check_vec_from_parts_in() {
++        let a: u16 = kani::any();
++        let b: u16 = kani::any();
++        let mut v = Vec::with_capacity(4);
++        v.push(a);
++        v.push(b);
++        let (ptr, len, cap) = v.into_parts();
++        // SAFETY: ptr, len, cap come from Vec::into_parts with Global allocator.
++        let rebuilt = unsafe { Vec::from_parts_in(ptr, len, cap, Global) };
++        assert_eq!(rebuilt.len(), 2);
++        assert_eq!(rebuilt.capacity(), cap);
++        assert_eq!(rebuilt[0], a);
++        assert_eq!(rebuilt[1], b);
++    }
++}

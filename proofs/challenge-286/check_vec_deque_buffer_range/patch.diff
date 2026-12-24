@@ -1,0 +1,36 @@
+diff --git a/library/alloc/src/collections/vec_deque/mod.rs b/library/alloc/src/collections/vec_deque/mod.rs
+index a7b03b8..b0785fb 100644
+--- a/library/alloc/src/collections/vec_deque/mod.rs
++++ b/library/alloc/src/collections/vec_deque/mod.rs
+@@ -4192,3 +4192,31 @@ mod verify {
+         }
+     }
+ }
++
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_fv_vec_deque_buffer_range {
++    use super::VecDeque;
++    use core::kani;
++
++    #[kani::proof]
++    fn check_vec_deque_buffer_range() {
++        let a: u16 = kani::any();
++        let b: u16 = kani::any();
++        let mut dq: VecDeque<u16> = VecDeque::with_capacity(4);
++        dq.push_back(a);
++        dq.push_back(b);
++        let start: usize = kani::any();
++        let end: usize = kani::any();
++        kani::assume(start <= end && end <= 2);
++        // SAFETY: start..end is within the initialized contiguous prefix of dq.
++        let raw = unsafe { dq.buffer_range(start..end) };
++        let slice = unsafe { &*raw };
++        assert_eq!(slice.len(), end - start);
++        if start == 0 && end == 2 {
++            assert_eq!(slice[0], a);
++            assert_eq!(slice[1], b);
++        }
++    }
++}

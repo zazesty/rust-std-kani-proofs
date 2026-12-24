@@ -1,0 +1,47 @@
+diff --git a/library/core/src/io/borrowed_buf.rs b/library/core/src/io/borrowed_buf.rs
+index 2cc1ebb..1a4a908 100644
+--- a/library/core/src/io/borrowed_buf.rs
++++ b/library/core/src/io/borrowed_buf.rs
+@@ -470,3 +470,42 @@ impl<'a, T: Default + Copy> BorrowedCursor<'a, T> {
+         unsafe { self.unfilled_slice().assume_init_mut() }
+     }
+ }
++
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_fv_borrowed_cursor_as_mut {
++    use super::*;
++    use crate::kani;
++
++    #[kani::proof]
++    fn check_borrowed_cursor_as_mut() {
++        let mut storage: [u8; 4] = kani::any();
++        let len: usize = kani::any();
++        kani::assume(len <= 4);
++        let prefix: usize = kani::any();
++        kani::assume(prefix <= len);
++        let val: u8 = kani::any();
++        let mut buf = BorrowedBuf::from(&mut storage[..len]);
++        {
++            let mut cursor = buf.unfilled();
++            unsafe {
++                cursor.advance(prefix);
++            }
++            let unfilled = unsafe { cursor.as_mut() };
++            assert_eq!(unfilled.len(), len - prefix);
++            if !unfilled.is_empty() {
++                unfilled[0].write(val);
++                unsafe {
++                    cursor.advance(1);
++                }
++            }
++        }
++        if prefix < len {
++            assert_eq!(buf.len(), prefix + 1);
++            assert_eq!(buf.filled()[prefix], val);
++        } else {
++            assert_eq!(buf.len(), prefix);
++        }
++    }
++}

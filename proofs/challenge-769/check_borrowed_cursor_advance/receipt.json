@@ -1,0 +1,25 @@
+{
+  "verified": true,
+  "harness_name": "check_borrowed_cursor_advance",
+  "kani_harness": "io::borrowed_buf::verify_fv_borrowed_cursor_advance::check_borrowed_cursor_advance",
+  "source_relpath": "library/core/src/io/borrowed_buf.rs",
+  "integrity": {
+    "ok": true,
+    "errors": [],
+    "files": [
+      "library/core/src/io/borrowed_buf.rs"
+    ],
+    "harnesses": [
+      "check_borrowed_cursor_advance"
+    ],
+    "touches_unsafe": true
+  },
+  "kani_seconds": 34.96,
+  "peak_rss_mb": 1773.7,
+  "neg_control_passed": true,
+  "neg_control_seconds": 34.8,
+  "upstream_commit": "d515b96d0bfd704d74569791b340ea0e5ba96176",
+  "kani_commit": "a45968896249b9b7b2547fa73a1550a4822883a5",
+  "error": "",
+  "output_tail": ""
+}

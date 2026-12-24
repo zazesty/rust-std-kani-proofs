@@ -1,0 +1,25 @@
+{
+  "verified": true,
+  "harness_name": "check_cstring_from_vec_with_nul_unchecked",
+  "kani_harness": "ffi::c_str::verify_fv_cstring_from_vec_with_nul_unchecked::check_cstring_from_vec_with_nul_unchecked",
+  "source_relpath": "library/alloc/src/ffi/c_str.rs",
+  "integrity": {
+    "ok": true,
+    "errors": [],
+    "files": [
+      "library/alloc/src/ffi/c_str.rs"
+    ],
+    "harnesses": [
+      "check_cstring_from_vec_with_nul_unchecked"
+    ],
+    "touches_unsafe": true
+  },
+  "kani_seconds": 38.0,
+  "peak_rss_mb": 1600.0,
+  "neg_control_passed": true,
+  "neg_control_seconds": 38.1,
+  "upstream_commit": "d515b96d0bfd704d74569791b340ea0e5ba96176",
+  "kani_commit": "a45968896249b9b7b2547fa73a1550a4822883a5",
+  "error": "",
+  "output_tail": ""
+}

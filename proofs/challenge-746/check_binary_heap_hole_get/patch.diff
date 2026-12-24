@@ -1,0 +1,32 @@
+diff --git a/library/alloc/src/collections/binary_heap/mod.rs b/library/alloc/src/collections/binary_heap/mod.rs
+index 2c69b40..03a07e0 100644
+--- a/library/alloc/src/collections/binary_heap/mod.rs
++++ b/library/alloc/src/collections/binary_heap/mod.rs
+@@ -2085,3 +2085,27 @@ impl<'a, T: 'a + Ord + Copy, A: Allocator> Extend<&'a T> for BinaryHeap<T, A> {
+         self.reserve(additional);
+     }
+ }
++
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_fv_binary_heap_hole_get {
++    use super::Hole;
++    use core::kani;
++
++    #[kani::proof]
++    fn check_binary_heap_hole_get() {
++        let mut data: [u16; 4] = kani::any();
++        let original = data;
++        let len: usize = kani::any();
++        kani::assume(len >= 2 && len <= 4);
++        let pos: usize = kani::any();
++        let idx: usize = kani::any();
++        kani::assume(pos < len && idx < len && idx != pos);
++        // SAFETY: pos < len.
++        let hole = unsafe { Hole::new(&mut data[..len], pos) };
++        // SAFETY: idx < len && idx != hole.pos().
++        let elem = unsafe { hole.get(idx) };
++        assert_eq!(*elem, original[idx]);
++    }
++}

@@ -1,0 +1,28 @@
+diff --git a/library/core/src/slice/mod.rs b/library/core/src/slice/mod.rs
+index f219789..d2745c5 100644
+--- a/library/core/src/slice/mod.rs
++++ b/library/core/src/slice/mod.rs
+@@ -6157,3 +6157,23 @@ mod verify {
+     check_copy_from_slice_for!(check_copy_from_slice_u64, check_copy_from_slice_value_u64, u64);
+     check_copy_from_slice_for!(check_copy_from_slice_char, check_copy_from_slice_value_char, char);
+ }
++
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_fv_slice_get_unchecked {
++    use crate::kani;
++
++    #[kani::proof]
++    fn check_slice_get_unchecked() {
++        let data: [u16; 6] = kani::any();
++        let len: usize = kani::any();
++        kani::assume(len <= data.len());
++        let slice = &data[..len];
++        let idx: usize = kani::any();
++        kani::assume(idx < len);
++        // SAFETY: idx < slice.len().
++        let elem = unsafe { slice.get_unchecked(idx) };
++        assert_eq!(*elem, data[idx]);
++    }
++}

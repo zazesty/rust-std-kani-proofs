@@ -1,0 +1,37 @@
+diff --git a/library/alloc/src/collections/binary_heap/mod.rs b/library/alloc/src/collections/binary_heap/mod.rs
+index 2c69b40..497a373 100644
+--- a/library/alloc/src/collections/binary_heap/mod.rs
++++ b/library/alloc/src/collections/binary_heap/mod.rs
+@@ -2085,3 +2085,32 @@ impl<'a, T: 'a + Ord + Copy, A: Allocator> Extend<&'a T> for BinaryHeap<T, A> {
+         self.reserve(additional);
+     }
+ }
++
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_fv_binary_heap_hole_move_to {
++    use super::Hole;
++    use core::kani;
++
++    #[kani::proof]
++    fn check_binary_heap_hole_move_to() {
++        let mut data: [u16; 4] = kani::any();
++        let original = data;
++        let len: usize = kani::any();
++        kani::assume(len >= 2 && len <= 4);
++        let pos: usize = kani::any();
++        let target: usize = kani::any();
++        kani::assume(pos < len && target < len && target != pos);
++        {
++            // SAFETY: pos < len.
++            let mut hole = unsafe { Hole::new(&mut data[..len], pos) };
++            // SAFETY: target < len && target != hole.pos().
++            unsafe { hole.move_to(target) };
++            assert_eq!(hole.pos(), target);
++            assert_eq!(*hole.element(), original[pos]);
++        }
++        assert_eq!(data[pos], original[target]);
++        assert_eq!(data[target], original[pos]);
++    }
++}

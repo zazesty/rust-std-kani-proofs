@@ -1,0 +1,37 @@
+diff --git a/library/alloc/src/vec/mod.rs b/library/alloc/src/vec/mod.rs
+index 1bdec5a..3388415 100644
+--- a/library/alloc/src/vec/mod.rs
++++ b/library/alloc/src/vec/mod.rs
+@@ -4898,3 +4898,32 @@ mod verify {
+         }
+     }
+ }
++
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_fv_vec_set_len {
++    use super::Vec;
++    use core::kani;
++
++    #[kani::proof]
++    fn check_vec_set_len() {
++        let vals: [u16; 4] = kani::any();
++        let new_len: usize = kani::any();
++        kani::assume(new_len <= 4);
++        let mut v = Vec::with_capacity(4);
++        let spare = v.spare_capacity_mut();
++        spare[0].write(vals[0]);
++        spare[1].write(vals[1]);
++        spare[2].write(vals[2]);
++        spare[3].write(vals[3]);
++        // SAFETY: All 4 elements are initialized and new_len <= 4 <= capacity.
++        unsafe { v.set_len(new_len) };
++        assert_eq!(v.len(), new_len);
++        if new_len > 0 {
++            let idx: usize = kani::any();
++            kani::assume(idx < new_len);
++            assert_eq!(v[idx], vals[idx]);
++        }
++    }
++}

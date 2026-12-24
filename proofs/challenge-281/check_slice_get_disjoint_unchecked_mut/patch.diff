@@ -1,0 +1,39 @@
+diff --git a/library/core/src/slice/mod.rs b/library/core/src/slice/mod.rs
+index f219789..a365935 100644
+--- a/library/core/src/slice/mod.rs
++++ b/library/core/src/slice/mod.rs
+@@ -6157,3 +6157,34 @@ mod verify {
+     check_copy_from_slice_for!(check_copy_from_slice_u64, check_copy_from_slice_value_u64, u64);
+     check_copy_from_slice_for!(check_copy_from_slice_char, check_copy_from_slice_value_char, char);
+ }
++
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_fv_slice_get_disjoint_unchecked_mut {
++    use crate::kani;
++
++    #[kani::proof]
++    fn check_slice_get_disjoint_unchecked_mut() {
++        let mut data: [u16; 6] = kani::any();
++        let original = data;
++        let len: usize = kani::any();
++        kani::assume(len <= data.len());
++        let i: usize = kani::any();
++        let j: usize = kani::any();
++        kani::assume(i < len && j < len && i != j);
++        let vi: u16 = kani::any();
++        let vj: u16 = kani::any();
++        {
++            let slice = &mut data[..len];
++            // SAFETY: i and j are in bounds and distinct.
++            let [ri, rj] = unsafe { slice.get_disjoint_unchecked_mut([i, j]) };
++            assert_eq!(*ri, original[i]);
++            assert_eq!(*rj, original[j]);
++            *ri = vi;
++            *rj = vj;
++        }
++        assert_eq!(data[i], vi);
++        assert_eq!(data[j], vj);
++    }
++}

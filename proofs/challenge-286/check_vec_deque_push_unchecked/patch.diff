@@ -1,0 +1,29 @@
+diff --git a/library/alloc/src/collections/vec_deque/mod.rs b/library/alloc/src/collections/vec_deque/mod.rs
+index a7b03b8..80dff04 100644
+--- a/library/alloc/src/collections/vec_deque/mod.rs
++++ b/library/alloc/src/collections/vec_deque/mod.rs
+@@ -4192,3 +4192,24 @@ mod verify {
+         }
+     }
+ }
++
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_fv_vec_deque_push_unchecked {
++    use super::VecDeque;
++    use core::kani;
++
++    #[kani::proof]
++    fn check_vec_deque_push_unchecked() {
++        let a: u16 = kani::any();
++        let b: u16 = kani::any();
++        let mut dq = VecDeque::with_capacity(4);
++        dq.push_back(a);
++        // SAFETY: dq.len() == 1 < dq.capacity().
++        unsafe { dq.push_unchecked(b) };
++        assert_eq!(dq.len(), 2);
++        assert_eq!(dq[0], a);
++        assert_eq!(dq[1], b);
++    }
++}
