@@ -1,0 +1,32 @@
+diff --git a/library/alloc/src/rcs/rc.rs b/library/alloc/src/rcs/rc.rs
+index 1874441..6488688 100644
+--- a/library/alloc/src/rcs/rc.rs
++++ b/library/alloc/src/rcs/rc.rs
+@@ -4858,3 +4858,27 @@ impl<T: ?Sized + Allocator, A: Allocator> AllocatorNightly for Rc<T, A> {}
+ 
+ #[unstable(feature = "allocator_ext", issue = "163177", implied_by = "allocator_api")]
+ unsafe impl<T: Allocator + ?Sized, A: AllocatorClone> AllocatorClone for Rc<T, A> {}
++
++#[cfg(kani)]
++mod verify_fv_rc_copy_from_slice {
++    use super::Rc;
++    use core::kani;
++
++    #[kani::proof]
++    #[kani::unwind(8)]
++    fn check_rc_copy_from_slice() {
++        let input: [u32; 4] = kani::any();
++        let len: usize = kani::any();
++        kani::assume(len <= input.len());
++        let expected = &input[..len];
++
++        // SAFETY: u32 is Copy and expected is an initialized slice.
++        let result = unsafe { Rc::copy_from_slice(expected) };
++        assert_eq!(result.len(), len);
++        for index in 0..len {
++            assert_eq!(result[index], input[index]);
++        }
++        assert_eq!(Rc::strong_count(&result), 1);
++        assert_eq!(Rc::weak_count(&result), 0);
++    }
++}

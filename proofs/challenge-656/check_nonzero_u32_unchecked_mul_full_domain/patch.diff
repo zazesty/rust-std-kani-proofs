@@ -1,0 +1,27 @@
+diff --git a/library/core/src/num/nonzero.rs b/library/core/src/num/nonzero.rs
+index f3b16ee..aab0fcc 100644
+--- a/library/core/src/num/nonzero.rs
++++ b/library/core/src/num/nonzero.rs
+@@ -5463,3 +5463,22 @@ mod verify {
+         u128::MAX
+     );
+ }
++
++#[cfg(kani)]
++mod verify_fv_full_mul_u32 {
++    use super::NonZero;
++    use crate::kani;
++
++    #[kani::proof]
++    fn check_nonzero_u32_unchecked_mul_full_domain() {
++        let lhs: NonZero<u32> = kani::any();
++        let rhs: NonZero<u32> = kani::any();
++        let (product, overflowed) = lhs.get().overflowing_mul(rhs.get());
++        kani::assume(!overflowed);
++
++        // SAFETY: The full mathematical product is representable in u32.
++        let actual = unsafe { lhs.unchecked_mul(rhs) };
++        assert_eq!(actual.get(), product);
++        assert_ne!(actual.get(), 0);
++    }
++}

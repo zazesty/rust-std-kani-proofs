@@ -1,0 +1,40 @@
+diff --git a/library/core/src/intrinsics/mod.rs b/library/core/src/intrinsics/mod.rs
+index 30a1851..1530b61 100644
+--- a/library/core/src/intrinsics/mod.rs
++++ b/library/core/src/intrinsics/mod.rs
+@@ -5098,3 +5098,35 @@ mod verify {
+ pub fn return_address() -> *const () {
+     core::ptr::null()
+ }
++
++#[cfg(kani)]
++mod verify_fv_atomic_store_volatile_u8 {
++    use super::{AtomicOrdering, atomic_store};
++    use crate::kani;
++
++    #[kani::proof]
++    #[kani::unwind(5)]
++    fn check_intrinsic_atomic_store_volatile_u8() {
++        let index: usize = kani::any();
++        let ordering: u8 = kani::any();
++        kani::assume(index < 3 && ordering < 3);
++        let original: [u8; 3] = kani::any();
++        let mut values = original;
++        let replacement: u8 = kani::any();
++        let ptr = &raw mut values[index];
++
++        // SAFETY: The selected element is aligned, writable, and exclusively accessible.
++        unsafe {
++            match ordering {
++                0 => atomic_store::<u8, { AtomicOrdering::Relaxed }, true>(ptr, replacement),
++                1 => atomic_store::<u8, { AtomicOrdering::Release }, true>(ptr, replacement),
++                _ => atomic_store::<u8, { AtomicOrdering::SeqCst }, true>(ptr, replacement),
++            }
++        };
++
++        for position in 0..values.len() {
++            let expected = if position == index { replacement } else { original[position] };
++            assert_eq!(values[position], expected);
++        }
++    }
++}

@@ -1,0 +1,35 @@
+diff --git a/library/core/src/num/nonzero.rs b/library/core/src/num/nonzero.rs
+index f3b16ee..f2e0cb1 100644
+--- a/library/core/src/num/nonzero.rs
++++ b/library/core/src/num/nonzero.rs
+@@ -5463,3 +5463,30 @@ mod verify {
+         u128::MAX
+     );
+ }
++
++#[cfg(kani)]
++mod verify_fv_nonzero_i64_unchecked_mul {
++    use super::NonZero;
++    use crate::kani;
++
++    #[kani::proof]
++    fn check_nonzero_i64_unchecked_mul_wide_by_eight() {
++        let negative: bool = kani::any();
++        let raw: i64 = kani::any();
++        let lower = if negative { -(i64::MAX / 8) } else { i64::MIN / 8 };
++        kani::assume(raw != 0 && (lower..=i64::MAX / 8).contains(&raw));
++        let value = NonZero::new(raw).unwrap();
++        let positive_factor = NonZero::new(8i64).unwrap();
++        let negative_factor = NonZero::new(-8i64).unwrap();
++        let shifted = raw << 3;
++        if negative {
++            // SAFETY: The input bounds make multiplying by -8 representable.
++            assert_eq!(unsafe { value.unchecked_mul(negative_factor) }.get(), -shifted);
++            assert_eq!(unsafe { negative_factor.unchecked_mul(value) }.get(), -shifted);
++        } else {
++            // SAFETY: The input bounds make multiplying by 8 representable.
++            assert_eq!(unsafe { value.unchecked_mul(positive_factor) }.get(), shifted);
++            assert_eq!(unsafe { positive_factor.unchecked_mul(value) }.get(), shifted);
++        }
++    }
++}

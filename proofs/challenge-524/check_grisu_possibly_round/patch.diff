@@ -1,0 +1,72 @@
+diff --git a/library/core/src/num/imp/flt2dec/strategy/grisu.rs b/library/core/src/num/imp/flt2dec/strategy/grisu.rs
+index f7ee465..4489af9 100644
+--- a/library/core/src/num/imp/flt2dec/strategy/grisu.rs
++++ b/library/core/src/num/imp/flt2dec/strategy/grisu.rs
+@@ -632,6 +632,67 @@ pub fn format_exact_opt<'a>(
+         remainder = r;
+     }
+ 
++
++    #[cfg(kani)]
++    use crate::kani;
++
++    #[cfg(kani)]
++    #[kani::proof]
++    #[kani::unwind(8)]
++    fn check_grisu_possibly_round() {
++        let mut buffer = [MaybeUninit::uninit(); 4];
++        let capacity: usize = kani::any();
++        let len: usize = kani::any();
++        kani::assume(len <= 3 && len <= capacity && capacity <= buffer.len());
++
++        let mut number = 0u16;
++        let mut place = 1u16;
++        for slot in &mut buffer[..len] {
++            let digit: u8 = kani::any();
++            kani::assume(digit < 10);
++            slot.write(b'0' + digit);
++            number = number * 10 + u16::from(digit);
++            place *= 10;
++        }
++
++        let exp: i16 = kani::any();
++        let limit: i16 = kani::any();
++        let remainder: u64 = kani::any();
++        let scale: u64 = kani::any();
++        let ulp: u64 = kani::any();
++        kani::assume(exp < i16::MAX && remainder < scale && ulp > 0);
++
++        // Compare both ends of the rounding interval in widened arithmetic.
++        let (remainder_wide, scale_wide, ulp_wide) =
++            (i128::from(remainder), i128::from(scale), i128::from(ulp));
++        let small_error = 2 * ulp_wide < scale_wide;
++        let round_down = small_error && 2 * (remainder_wide + ulp_wide) <= scale_wide;
++        let round_up = small_error && 2 * (remainder_wide - ulp_wide) >= scale_wide;
++
++        // SAFETY: The first len elements of the buffer were initialized to
++        // decimal digits, and the capacity can hold that prefix.
++        let result = unsafe {
++            possibly_round(&mut buffer[..capacity], len, exp, limit, remainder, scale, ulp)
++        };
++        assert_eq!(result.is_some(), round_down || round_up);
++        if let Some((digits, result_exp)) = result {
++            let carry = round_up && number + 1 == place;
++            let expected_exp = if carry { exp + 1 } else { exp };
++            let appended = carry && expected_exp > limit && len < capacity;
++            assert_eq!(result_exp, expected_exp);
++            assert_eq!(digits.len(), len + usize::from(appended));
++
++            let mut actual = 0u16;
++            for &digit in digits {
++                assert!(digit.is_ascii_digit());
++                actual = actual * 10 + u16::from(digit - b'0');
++            }
++            let rounded = number + u16::from(round_up);
++            let expected = if carry && !appended { rounded / 10 } else { rounded };
++            assert_eq!(actual, expected);
++        }
++    }
++
+     // further calculation is useless (`possibly_round` definitely fails), so we give up.
+     return None;
+ 

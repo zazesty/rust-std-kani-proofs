@@ -1,0 +1,29 @@
+diff --git a/library/alloc/src/collections/btree/map.rs b/library/alloc/src/collections/btree/map.rs
+index 1719894..0dacf16 100644
+--- a/library/alloc/src/collections/btree/map.rs
++++ b/library/alloc/src/collections/btree/map.rs
+@@ -3750,3 +3750,24 @@ impl Error for UnorderedKeyError {}
+ 
+ #[cfg(test)]
+ mod tests;
++
++#[cfg(kani)]
++mod verify_fv_btree_map_mut_insert_after_unchecked {
++    use super::BTreeMap;
++    use core::kani;
++    use core::ops::Bound;
++
++    #[kani::proof]
++    #[kani::unwind(8)]
++    fn check_btree_map_mut_insert_after_unchecked() {
++        let key: i32 = kani::any();
++        let value: u8 = kani::any();
++        let mut map = BTreeMap::new();
++        let mut cursor = map.lower_bound_mut::<i32>(Bound::Unbounded);
++        // SAFETY: The map is empty, so any key is unique and preserves ordering.
++        unsafe { cursor.insert_after_unchecked(key, value) };
++        assert_eq!(cursor.peek_prev().map(|(k, v)| (*k, *v)), None);
++        assert_eq!(cursor.peek_next().map(|(k, v)| (*k, *v)), Some((key, value)));
++        assert_eq!(map.len(), 1);
++    }
++}

@@ -1,0 +1,28 @@
+diff --git a/library/core/src/ops/index_range.rs b/library/core/src/ops/index_range.rs
+index 1fc721b..c94a304 100644
+--- a/library/core/src/ops/index_range.rs
++++ b/library/core/src/ops/index_range.rs
+@@ -274,3 +274,23 @@ mod verify {
+         unsafe { range.next_back_unchecked() };
+     }
+ }
++
++#[cfg(kani)]
++mod verify_fv_index_range_next_back_unchecked {
++    use super::IndexRange;
++    use crate::kani;
++
++    #[kani::proof]
++    fn check_index_range_next_back_unchecked() {
++        let start: usize = kani::any();
++        let end: usize = kani::any();
++        kani::assume(start < end);
++        // SAFETY: The ordered endpoints describe a nonempty range.
++        let mut range = unsafe { IndexRange::new_unchecked(start, end) };
++        // SAFETY: The range has at least one index.
++        let taken = unsafe { range.next_back_unchecked() };
++        assert_eq!(taken, end - 1);
++        assert_eq!((range.start(), range.end()), (start, end - 1));
++        assert_eq!(range.len(), end - start - 1);
++    }
++}

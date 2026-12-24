@@ -1,0 +1,38 @@
+diff --git a/library/alloc/src/collections/btree/set.rs b/library/alloc/src/collections/btree/set.rs
+index c74d1a1..d4555d9 100644
+--- a/library/alloc/src/collections/btree/set.rs
++++ b/library/alloc/src/collections/btree/set.rs
+@@ -2539,3 +2539,33 @@ pub use super::map::UnorderedKeyError;
+ 
+ #[cfg(test)]
+ mod tests;
++
++#[cfg(kani)]
++mod verify_fv_btree_set_mut_key_insert_before_unchecked {
++    use super::BTreeSet;
++    use core::kani;
++    use core::ops::Bound;
++
++    #[kani::proof]
++    #[kani::unwind(8)]
++    fn check_btree_set_mut_key_insert_before_unchecked() {
++        let mut set = BTreeSet::new();
++        set.insert(0);
++        set.insert(10);
++
++        let key: i32 = kani::any();
++        kani::assume((1..10).contains(&key));
++        let cursor = set.lower_bound_mut(Bound::Included(&10));
++        // SAFETY: The inserted key will preserve the ordering of the set.
++        let mut cursor = unsafe { cursor.with_mutable_key() };
++        // SAFETY: The cursor is at the gap between 0 and 10, and key lies there.
++        unsafe { cursor.insert_before_unchecked(key) };
++        assert_eq!(cursor.peek_prev().map(|value| *value), Some(key));
++        assert_eq!(cursor.peek_next().map(|value| *value), Some(10));
++
++        assert_eq!(set.len(), 3);
++        assert_eq!(set.first(), Some(&0));
++        assert!(set.contains(&key));
++        assert_eq!(set.last(), Some(&10));
++    }
++}

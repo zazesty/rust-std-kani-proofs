@@ -1,0 +1,25 @@
+diff --git a/library/core/src/num/nonzero.rs b/library/core/src/num/nonzero.rs
+index f3b16ee..3746ff7 100644
+--- a/library/core/src/num/nonzero.rs
++++ b/library/core/src/num/nonzero.rs
+@@ -5463,3 +5463,20 @@ mod verify {
+         u128::MAX
+     );
+ }
++
++#[cfg(kani)]
++mod verify_fv_nonzero_u64_unchecked_mul {
++    use super::NonZero;
++    use crate::kani;
++
++    #[kani::proof]
++    fn check_nonzero_u64_unchecked_mul_wide_by_eight() {
++        let raw: u64 = kani::any();
++        kani::assume(raw != 0 && raw <= u64::MAX >> 3);
++        let value = NonZero::new(raw).unwrap();
++        let factor = NonZero::new(8u64).unwrap();
++        // SAFETY: The input bounds make multiplying by 8 representable.
++        assert_eq!(unsafe { value.unchecked_mul(factor) }.get(), raw << 3);
++        assert_eq!(unsafe { factor.unchecked_mul(value) }.get(), raw << 3);
++    }
++}

@@ -1,0 +1,43 @@
+diff --git a/library/alloc/src/collections/btree/map.rs b/library/alloc/src/collections/btree/map.rs
+index 1719894..c2d8ea4 100644
+--- a/library/alloc/src/collections/btree/map.rs
++++ b/library/alloc/src/collections/btree/map.rs
+@@ -3750,3 +3750,38 @@ impl Error for UnorderedKeyError {}
+ 
+ #[cfg(test)]
+ mod tests;
++
++#[cfg(kani)]
++mod verify_fv_btree_map_with_mutable_key {
++    use super::{BTreeMap, Global, NodeRef};
++    use core::kani;
++    use core::ops::Bound;
++
++    #[kani::proof]
++    #[kani::unwind(8)]
++    fn check_btree_map_with_mutable_key() {
++        let mut map = BTreeMap::new();
++        let old_value: u32 = kani::any();
++        let new_value: u32 = kani::any();
++        let mut root = NodeRef::new_leaf(Global);
++        root.borrow_mut().push(0, old_value);
++        root.borrow_mut().push(10, new_value);
++        map.root = Some(root.forget_type());
++        map.length = 2;
++
++        let key: i32 = kani::any();
++        kani::assume((1..10).contains(&key));
++        let cursor = map.lower_bound_mut::<i32>(Bound::Unbounded);
++        // SAFETY: The replacement key is still strictly below the next key
++        // and has no duplicate in the map.
++        let mut cursor = unsafe { cursor.with_mutable_key() };
++        let (first, value) = cursor.peek_next().unwrap();
++        assert_eq!((*first, *value), (0, old_value));
++        *first = key;
++
++        assert_eq!(map.len(), 2);
++        assert_eq!(map.get(&0), None);
++        assert_eq!(map.get(&key), Some(&old_value));
++        assert_eq!(map.get(&10), Some(&new_value));
++    }
++}

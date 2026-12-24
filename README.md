@@ -5,32 +5,32 @@ Mechanically verified Kani proof harnesses and negative-control receipts for Rus
 ## Scoreboard
 
 <!-- SCOREBOARD:START -->
-- **Harnesses proved safe:** 367
-- **Unsafe functions covered:** 365
-- **Challenges touched:** 16
+- **Harnesses proved safe:** 399
+- **Unsafe functions covered:** 395
+- **Challenges touched:** 19
 
 | Date | Challenge | Crate::Fn | Harness | Unsafe | Kani (s) | Peak RSS (MB) |
 |---|---|---|---|---|---|---|
-| 2026-12-23 | #83 | `core::intrinsics::atomic_store::<u32, ORD, true>` | `check_intrinsic_atomic_store_volatile_u32` | yes | 34.3 | 1605.6 |
-| 2026-12-23 | #83 | `core::intrinsics::atomic_load::<u32, ORD, true>` | `check_intrinsic_atomic_load_volatile_u32` | yes | 35.99 | 1604.7 |
-| 2026-12-23 | #280 | `core::iter::traits::collect::<(C0, C1, C2, C3, C4, C5, C6, C7, C8, C9, C10, C11) as Extend<(T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11)>>::extend_one_unchecked` | `check_iter_extend_twelve_tuple_unchecked` | yes | 33.99 | 1608.3 |
-| 2026-12-23 | #280 | `core::iter::traits::collect::<(C0, C1, C2, C3, C4, C5, C6, C7, C8) as Extend<(T0, T1, T2, T3, T4, T5, T6, T7, T8)>>::extend_one_unchecked` | `check_iter_extend_tuple_9_unchecked` | yes | 35.09 | 1608.1 |
-| 2026-12-23 | #280 | `core::iter::traits::collect::<(C0, C1, C2, C3, C4, C5, C6, C7) as Extend<(T0, T1, T2, T3, T4, T5, T6, T7)>>::extend_one_unchecked` | `check_iter_extend_tuple_8_unchecked` | yes | 33.29 | 1608.3 |
-| 2026-12-23 | #280 | `core::iter::traits::collect::<(C0, C1, C2, C3, C4, C5, C6) as Extend<(T0, T1, T2, T3, T4, T5, T6)>>::extend_one_unchecked` | `check_iter_extend_tuple_7_unchecked` | yes | 33.37 | 1606.1 |
-| 2026-12-23 | #280 | `core::iter::traits::collect::<(C0, C1, C2, C3, C4, C5) as Extend<(T0, T1, T2, T3, T4, T5)>>::extend_one_unchecked` | `check_iter_extend_tuple_6_unchecked` | yes | 34.29 | 1605.2 |
-| 2026-12-23 | #280 | `core::iter::traits::collect::<(C0, C1, C2, C3, C4) as Extend<(T0, T1, T2, T3, T4)>>::extend_one_unchecked` | `check_iter_extend_tuple_5_unchecked` | yes | 34.59 | 1604.5 |
-| 2026-12-23 | #280 | `core::iter::traits::collect::<(C0, C1, C2, C3) as Extend<(T0, T1, T2, T3)>>::extend_one_unchecked` | `check_iter_extend_tuple_4_unchecked` | yes | 34.35 | 1603.2 |
-| 2026-12-23 | #280 | `core::iter::traits::collect::<(C0, C1, C2, C3, C4, C5, C6, C7, C8, C9, C10) as Extend<(T0, T1, T2, T3, T4, T5, T6, T7, T8, T9, T10)>>::extend_one_unchecked` | `check_iter_extend_tuple_11_unchecked` | yes | 33.45 | 1609.1 |
-| 2026-12-23 | #280 | `core::iter::traits::collect::<(C0, C1, C2, C3, C4, C5, C6, C7, C8, C9) as Extend<(T0, T1, T2, T3, T4, T5, T6, T7, T8, T9)>>::extend_one_unchecked` | `check_iter_extend_tuple_10_unchecked` | yes | 33.61 | 1608.8 |
-| 2026-12-23 | #280 | `core::iter::traits::collect::<(C0, C1, C2) as Extend<(T0, T1, T2)>>::extend_one_unchecked` | `check_iter_extend_triple_unchecked` | yes | 33.52 | 1605.8 |
-| 2026-12-23 | #280 | `core::iter::traits::collect::Extend::extend_one_unchecked` | `check_iter_extend_default_unchecked` | yes | 34.07 | 1604.4 |
-| 2026-12-23 | #771 | `alloc::ffi::CString::_from_vec_with_nul_unchecked` | `check_cstring_internal_from_vec_with_nul_unchecked` | yes | 39.83 | 1604.6 |
-| 2026-12-23 | #771 | `alloc::ffi::CString::_from_vec_unchecked` | `check_cstring_internal_from_vec_unchecked` | yes | 42.82 | 1600.5 |
-| 2026-12-23 | #77 | `alloc::collections::btree::navigate::Handle<NodeRef<ValMut, Leaf>, Edge>::next_unchecked` | `check_btree_leaf_handle_valmut_next_unchecked` | yes | 35.03 | 1604.8 |
-| 2026-12-23 | #77 | `alloc::collections::btree::navigate::Handle<NodeRef<ValMut, Leaf>, Edge>::next_back_unchecked` | `check_btree_leaf_handle_valmut_next_back_unchecked` | yes | 34.15 | 1603.0 |
-| 2026-12-23 | #77 | `alloc::collections::btree::navigate::Handle<NodeRef<Immut, Leaf>, Edge>::next_unchecked` | `check_btree_leaf_handle_immut_next_unchecked` | yes | 34.37 | 1604.2 |
-| 2026-12-23 | #77 | `alloc::collections::btree::navigate::Handle<NodeRef<Immut, Leaf>, Edge>::next_back_unchecked` | `check_btree_leaf_handle_immut_next_back_unchecked` | yes | 36.35 | 1606.0 |
-| 2026-12-23 | #77 | `alloc::collections::btree::navigate::Handle<NodeRef<Dying, Leaf>, Edge>::deallocating_next_unchecked` | `check_btree_leaf_handle_deallocating_next_unchecked` | yes | 48.09 | 1759.7 |
+| 2026-12-24 | #382 | `alloc::rc::Rc::drop_slow` | `check_rc_drop_slow` | yes | 36.53 | 1601.5 |
+| 2026-12-24 | #382 | `alloc::rc::Rc::copy_from_slice` | `check_rc_copy_from_slice` | yes | 40.06 | 1603.0 |
+| 2026-12-24 | #656 | `core::num::NonZero::<usize>::unchecked_mul` | `check_nonzero_usize_unchecked_mul_full_domain` | yes | 62.59 | 1605.0 |
+| 2026-12-24 | #656 | `core::num::NonZero::<u64>::unchecked_mul` | `check_nonzero_u64_unchecked_mul_wide_by_eight` | yes | 35.45 | 1604.2 |
+| 2026-12-24 | #656 | `core::num::NonZero::<u64>::unchecked_mul` | `check_nonzero_u64_unchecked_mul_full_domain` | yes | 63.04 | 1603.6 |
+| 2026-12-24 | #656 | `core::num::NonZero::<u32>::unchecked_mul` | `check_nonzero_u32_unchecked_mul_full_domain` | yes | 41.67 | 1604.6 |
+| 2026-12-24 | #656 | `core::num::NonZero::<u128>::unchecked_mul` | `check_nonzero_u128_unchecked_mul_wide_by_eight` | yes | 35.13 | 1605.1 |
+| 2026-12-24 | #656 | `core::num::NonZero::<isize>::unchecked_mul` | `check_nonzero_isize_unchecked_mul_wide_by_eight` | yes | 37.11 | 1606.4 |
+| 2026-12-24 | #656 | `core::num::NonZero::<i64>::unchecked_mul` | `check_nonzero_i64_unchecked_mul_wide_by_eight` | yes | 35.61 | 1604.8 |
+| 2026-12-24 | #656 | `core::num::NonZero::<i64>::unchecked_mul` | `check_nonzero_i64_unchecked_mul_full_domain` | yes | 52.49 | 1602.3 |
+| 2026-12-24 | #656 | `core::num::NonZero::<i32>::unchecked_mul` | `check_nonzero_i32_unchecked_mul_full_domain` | yes | 43.8 | 1603.3 |
+| 2026-12-24 | #656 | `core::num::NonZero::<i128>::unchecked_mul` | `check_nonzero_i128_unchecked_mul_wide_by_eight` | yes | 35.62 | 1602.7 |
+| 2026-12-24 | #83 | `core::intrinsics::atomic_store::<u8, ORD, true>` | `check_intrinsic_atomic_store_volatile_u8` | yes | 35.61 | 1607.1 |
+| 2026-12-24 | #83 | `core::intrinsics::atomic_store::<u64, ORD, true>` | `check_intrinsic_atomic_store_volatile_u64` | yes | 35.53 | 1607.4 |
+| 2026-12-24 | #83 | `core::intrinsics::atomic_store::<u16, ORD, true>` | `check_intrinsic_atomic_store_volatile_u16` | yes | 36.09 | 1608.3 |
+| 2026-12-24 | #83 | `core::intrinsics::atomic_load::<u8, ORD, true>` | `check_intrinsic_atomic_load_volatile_u8` | yes | 35.39 | 1604.7 |
+| 2026-12-24 | #83 | `core::intrinsics::atomic_load::<u64, ORD, true>` | `check_intrinsic_atomic_load_volatile_u64` | yes | 35.76 | 1601.6 |
+| 2026-12-24 | #83 | `core::intrinsics::atomic_load::<u16, ORD, true>` | `check_intrinsic_atomic_load_volatile_u16` | yes | 36.08 | 1603.7 |
+| 2026-12-24 | #282 | `core::ops::IndexRange::next_unchecked` | `check_index_range_next_unchecked` | yes | 35.8 | 1604.0 |
+| 2026-12-24 | #282 | `core::ops::IndexRange::next_back_unchecked` | `check_index_range_next_back_unchecked` | yes | 36.07 | 1603.7 |
 <!-- SCOREBOARD:END -->
 
 ## Verification & Anti-Cheat Contract

@@ -1,0 +1,24 @@
+{
+  "verified": true,
+  "harness_name": "check_nonzero_i128_unchecked_mul_wide_by_eight",
+  "source_relpath": "library/core/src/num/nonzero.rs",
+  "integrity": {
+    "ok": true,
+    "errors": [],
+    "files": [
+      "library/core/src/num/nonzero.rs"
+    ],
+    "harnesses": [
+      "check_nonzero_i128_unchecked_mul_wide_by_eight"
+    ],
+    "touches_unsafe": true
+  },
+  "kani_seconds": 35.62,
+  "peak_rss_mb": 1602.7,
+  "neg_control_passed": true,
+  "neg_control_seconds": 35.8,
+  "upstream_commit": "d515b96d0bfd704d74569791b340ea0e5ba96176",
+  "kani_commit": "a45968896249b9b7b2547fa73a1550a4822883a5",
+  "error": "",
+  "output_tail": ""
+}

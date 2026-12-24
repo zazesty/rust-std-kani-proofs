@@ -1,0 +1,46 @@
+diff --git a/library/alloc/src/rcs/rc.rs b/library/alloc/src/rcs/rc.rs
+index 1874441..9b6a2a8 100644
+--- a/library/alloc/src/rcs/rc.rs
++++ b/library/alloc/src/rcs/rc.rs
+@@ -4858,3 +4858,41 @@ impl<T: ?Sized + Allocator, A: Allocator> AllocatorNightly for Rc<T, A> {}
+ 
+ #[unstable(feature = "allocator_ext", issue = "163177", implied_by = "allocator_api")]
+ unsafe impl<T: Allocator + ?Sized, A: AllocatorClone> AllocatorClone for Rc<T, A> {}
++
++#[cfg(kani)]
++mod verify_fv_rc_drop_slow {
++    use super::Rc;
++    use core::cell::Cell;
++    use core::kani;
++    use core::mem::ManuallyDrop;
++
++    struct DropProbe<'a> {
++        dropped: &'a Cell<Option<u32>>,
++        value: u32,
++    }
++
++    impl Drop for DropProbe<'_> {
++        fn drop(&mut self) {
++            assert_eq!(self.dropped.replace(Some(self.value)), None);
++        }
++    }
++
++    #[kani::proof]
++    fn check_rc_drop_slow() {
++        let dropped = Cell::new(None);
++        let value: u32 = kani::any();
++        let mut owner = ManuallyDrop::new(Rc::new(DropProbe { dropped: &dropped, value }));
++        let weak = if kani::any() { Some(Rc::downgrade(&owner)) } else { None };
++
++        // Recreate the state immediately before Rc::drop calls drop_slow.
++        owner.inner().strong.set(0);
++        // SAFETY: There is no other strong owner. The implicit weak reference and
++        // payload are live, and ManuallyDrop prevents a second Rc destructor.
++        unsafe { owner.drop_slow() };
++
++        assert_eq!(dropped.get(), Some(value));
++        if let Some(weak) = weak {
++            assert!(weak.upgrade().is_none());
++        }
++    }
++}

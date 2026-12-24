@@ -1,0 +1,34 @@
+diff --git a/library/core/src/intrinsics/mod.rs b/library/core/src/intrinsics/mod.rs
+index 30a1851..d83fe6c 100644
+--- a/library/core/src/intrinsics/mod.rs
++++ b/library/core/src/intrinsics/mod.rs
+@@ -5098,3 +5098,29 @@ mod verify {
+ pub fn return_address() -> *const () {
+     core::ptr::null()
+ }
++
++#[cfg(kani)]
++mod verify_fv_atomic_load_volatile_u16 {
++    use super::{AtomicOrdering, atomic_load};
++    use crate::kani;
++
++    #[kani::proof]
++    fn check_intrinsic_atomic_load_volatile_u16() {
++        let index: usize = kani::any();
++        let ordering: u8 = kani::any();
++        kani::assume(index < 3 && ordering < 3);
++        let values: [u16; 3] = kani::any();
++        let ptr = &raw const values[index];
++
++        // SAFETY: The selected element is aligned, initialized, and has no competing accesses.
++        let actual = unsafe {
++            match ordering {
++                0 => atomic_load::<u16, { AtomicOrdering::Relaxed }, true>(ptr),
++                1 => atomic_load::<u16, { AtomicOrdering::Acquire }, true>(ptr),
++                _ => atomic_load::<u16, { AtomicOrdering::SeqCst }, true>(ptr),
++            }
++        };
++
++        assert_eq!(actual, values[index]);
++    }
++}

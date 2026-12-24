@@ -1,0 +1,46 @@
+diff --git a/library/alloc/src/str.rs b/library/alloc/src/str.rs
+index 7997e0c..fb66937 100644
+--- a/library/alloc/src/str.rs
++++ b/library/alloc/src/str.rs
+@@ -1050,3 +1050,41 @@ unsafe fn replace_ascii(utf8_bytes: &[u8], from: u8, to: u8) -> String {
+     // SAFETY: We replaced ascii with ascii on valid utf8 strings.
+     unsafe { String::from_utf8_unchecked(result) }
+ }
++
++#[cfg(kani)]
++mod verify_fv_replace_ascii {
++    use super::replace_ascii;
++    use core::kani;
++
++    #[kani::proof]
++    #[kani::unwind(16)]
++    fn check_alloc_str_replace_ascii() {
++        let from = kani::any::<u8>() & 0x7f;
++        let to = kani::any::<u8>() & 0x7f;
++        let head = kani::any::<u8>() & 0x7f;
++        let middle: char = kani::any();
++        let trailing_match: bool = kani::any();
++
++        let mut input = [0; 6];
++        input[0] = head;
++        let tail = 1 + middle.encode_utf8(&mut input[1..5]).len();
++        input[tail] = from;
++        let len = tail + usize::from(trailing_match);
++
++        // SAFETY: The prefix consists of an ASCII byte, a complete encoded
++        // Unicode scalar, and optionally a final ASCII byte.
++        let result = unsafe { replace_ascii(&input[..len], from, to) };
++        assert_eq!(result.len(), len);
++
++        let from_char = char::from(from);
++        let to_char = char::from(to);
++        let head_char = char::from(head);
++        let expected_head = if head_char == from_char { to_char } else { head_char };
++        let expected_middle = if middle == from_char { to_char } else { middle };
++        let mut chars = result.chars();
++        assert_eq!(chars.next(), Some(expected_head));
++        assert_eq!(chars.next(), Some(expected_middle));
++        assert_eq!(chars.next(), trailing_match.then_some(to_char));
++        assert_eq!(chars.next(), None);
++    }
++}

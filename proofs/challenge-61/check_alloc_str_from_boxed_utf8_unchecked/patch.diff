@@ -1,0 +1,35 @@
+diff --git a/library/alloc/src/str.rs b/library/alloc/src/str.rs
+index 7997e0c..f823baf 100644
+--- a/library/alloc/src/str.rs
++++ b/library/alloc/src/str.rs
+@@ -1050,3 +1050,30 @@ unsafe fn replace_ascii(utf8_bytes: &[u8], from: u8, to: u8) -> String {
+     // SAFETY: We replaced ascii with ascii on valid utf8 strings.
+     unsafe { String::from_utf8_unchecked(result) }
+ }
++
++#[cfg(kani)]
++mod verify_fv_boxed_utf8 {
++    use super::from_boxed_utf8_unchecked;
++    use crate::boxed::Box;
++    use core::kani;
++
++    #[kani::proof]
++    #[kani::unwind(8)]
++    fn check_alloc_str_from_boxed_utf8_unchecked() {
++        let character: char = kani::any();
++        let mut storage = [0; 4];
++        let encoded = character.encode_utf8(&mut storage);
++        let text: &str = if kani::any() { "" } else { encoded };
++        let bytes: Box<[u8]> = Box::from(text.as_bytes());
++        let address = bytes.as_ptr();
++
++        // SAFETY: The box contains the bytes of an empty string or a UTF-8
++        // encoding of one valid Unicode scalar value.
++        let result = unsafe { from_boxed_utf8_unchecked(bytes) };
++        assert_eq!(result.as_ptr(), address);
++        assert_eq!(result.len(), text.len());
++        for index in 0..text.len() {
++            assert_eq!(result.as_bytes()[index], text.as_bytes()[index]);
++        }
++    }
++}
