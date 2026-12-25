@@ -1,0 +1,28 @@
+diff --git a/library/core/src/mem/mod.rs b/library/core/src/mem/mod.rs
+index 099737b..2809fb3 100644
+--- a/library/core/src/mem/mod.rs
++++ b/library/core/src/mem/mod.rs
+@@ -2048,3 +2048,23 @@ mod verify {
+     check_align_of_val_raw_slice_for!(check_align_of_val_raw_slice_u32, u32);
+     check_align_of_val_raw_slice_for!(check_align_of_val_raw_slice_i64, i64);
+ }
++
++#[cfg(kani)]
++mod verify_mem_transmute_copy {
++    use super::*;
++    use crate::kani;
++
++    #[kani::proof]
++    fn check_mem_transmute_copy() {
++        let x: u32 = kani::any();
++        let y: u32 = unsafe { transmute_copy(&x) };
++        kani::assert(y == x, "transmute_copy preserves u32 value");
++
++        let arr: [u8; 4] = x.to_ne_bytes();
++        let roundtrip: u32 = unsafe { transmute_copy(&arr) };
++        kani::assert(roundtrip == x, "transmute_copy matches native-endian bytes");
++
++        let z: u8 = unsafe { transmute_copy(&x) };
++        kani::assert(z == arr[0], "transmute_copy reads prefix byte");
++    }
++}

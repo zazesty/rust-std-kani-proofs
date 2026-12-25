@@ -1,0 +1,25 @@
+diff --git a/library/core/src/ptr/const_ptr.rs b/library/core/src/ptr/const_ptr.rs
+index fcad677..0605724 100644
+--- a/library/core/src/ptr/const_ptr.rs
++++ b/library/core/src/ptr/const_ptr.rs
+@@ -2796,3 +2796,20 @@ mod verify {
+     //     }
+     // }
+ }
++
++#[cfg(kani)]
++mod verify_const_ptr_as_uninit_slice {
++    use crate::kani;
++
++    #[kani::proof]
++    fn check_const_ptr_as_uninit_slice() {
++        let arr: [u16; 3] = kani::any();
++        let p: *const [u16] = &arr;
++        let opt = unsafe { p.as_uninit_slice() };
++        kani::assert(opt.is_some(), "valid slice ptr yields Some");
++        let uninit_slice = opt.unwrap();
++        kani::assert(uninit_slice.len() == 3, "as_uninit_slice preserves len");
++        let init_val = unsafe { uninit_slice[1].assume_init() };
++        kani::assert(init_val == arr[1], "as_uninit_slice preserves elements");
++    }
++}

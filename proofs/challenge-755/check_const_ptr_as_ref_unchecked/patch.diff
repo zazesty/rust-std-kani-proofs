@@ -1,0 +1,22 @@
+diff --git a/library/core/src/ptr/const_ptr.rs b/library/core/src/ptr/const_ptr.rs
+index fcad677..0b215d2 100644
+--- a/library/core/src/ptr/const_ptr.rs
++++ b/library/core/src/ptr/const_ptr.rs
+@@ -2796,3 +2796,17 @@ mod verify {
+     //     }
+     // }
+ }
++
++#[cfg(kani)]
++mod verify_const_ptr_as_ref_unchecked {
++    use crate::kani;
++
++    #[kani::proof]
++    fn check_const_ptr_as_ref_unchecked() {
++        let x: u32 = kani::any();
++        let p: *const u32 = &x;
++        let r: &u32 = unsafe { p.as_ref_unchecked() };
++        kani::assert(*r == x, "as_ref_unchecked reads original value");
++        kani::assert(r as *const u32 == p, "as_ref_unchecked preserves address");
++    }
++}

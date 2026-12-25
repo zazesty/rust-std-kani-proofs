@@ -1,0 +1,63 @@
+diff --git a/library/alloc/src/boxed.rs b/library/alloc/src/boxed.rs
+index e5b186a..d929b4c 100644
+--- a/library/alloc/src/boxed.rs
++++ b/library/alloc/src/boxed.rs
+@@ -3227,3 +3227,58 @@ mod verify {
+         assert!(&*cloned == &*boxed);
+     }
+ }
++
++#[cfg(kani)]
++mod verify_box_allocator_deallocate {
++    use super::*;
++    use core::cell::Cell;
++    use core::kani;
++
++    struct TrackingAlloc<'a> {
++        calls: &'a Cell<usize>,
++        last_ptr: &'a Cell<usize>,
++        last_size: &'a Cell<usize>,
++        last_align: &'a Cell<usize>,
++    }
++
++    unsafe impl Allocator for TrackingAlloc<'_> {
++        fn allocate(&self, _layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
++            Err(AllocError)
++        }
++
++        unsafe fn deallocate(&self, ptr: NonNull<u8>, layout: Layout) {
++            self.calls.set(self.calls.get() + 1);
++            self.last_ptr.set(ptr.as_ptr() as usize);
++            self.last_size.set(layout.size());
++            self.last_align.set(layout.align());
++        }
++    }
++
++    #[kani::proof]
++    fn check_box_allocator_deallocate() {
++        let calls = Cell::new(0usize);
++        let last_ptr = Cell::new(0usize);
++        let last_size = Cell::new(0usize);
++        let last_align = Cell::new(0usize);
++        let boxed = Box::new(TrackingAlloc {
++            calls: &calls,
++            last_ptr: &last_ptr,
++            last_size: &last_size,
++            last_align: &last_align,
++        });
++        let mut byte: u8 = kani::any();
++        let ptr = NonNull::from(&mut byte);
++        let size: usize = kani::any();
++        let align_shift: u32 = kani::any();
++        kani::assume(size <= 64);
++        kani::assume(align_shift <= 4);
++        let layout = Layout::from_size_align(size, 1usize << align_shift).unwrap();
++        unsafe {
++            Allocator::deallocate(&boxed, ptr, layout);
++        }
++        kani::assert(calls.get() == 1, "deallocate delegates exactly once");
++        kani::assert(last_ptr.get() == ptr.as_ptr() as usize, "deallocate forwards ptr");
++        kani::assert(last_size.get() == layout.size(), "deallocate forwards layout size");
++        kani::assert(last_align.get() == layout.align(), "deallocate forwards layout align");
++    }
++}

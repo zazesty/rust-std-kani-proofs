@@ -1,0 +1,28 @@
+diff --git a/library/core/src/ptr/mut_ptr.rs b/library/core/src/ptr/mut_ptr.rs
+index 7660587..3fd785b 100644
+--- a/library/core/src/ptr/mut_ptr.rs
++++ b/library/core/src/ptr/mut_ptr.rs
+@@ -3198,3 +3198,23 @@ mod verify {
+     //     }
+     // }
+ }
++
++#[cfg(kani)]
++mod verify_mut_ptr_as_mut {
++    use crate::kani;
++
++    #[kani::proof]
++    fn check_mut_ptr_as_mut() {
++        let null_p: *mut u32 = crate::ptr::null_mut();
++        let none_ref = unsafe { null_p.as_mut() };
++        kani::assert(none_ref.is_none(), "null mut pointer yields None");
++
++        let mut x: u32 = kani::any();
++        let new_val: u32 = kani::any();
++        let p: *mut u32 = &mut x;
++        let some_ref = unsafe { p.as_mut() };
++        kani::assert(some_ref.is_some(), "valid mut pointer yields Some");
++        *some_ref.unwrap() = new_val;
++        kani::assert(x == new_val, "writing through as_mut updates pointee");
++    }
++}

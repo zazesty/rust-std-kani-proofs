@@ -1,0 +1,25 @@
+diff --git a/library/core/src/ptr/const_ptr.rs b/library/core/src/ptr/const_ptr.rs
+index fcad677..718fc87 100644
+--- a/library/core/src/ptr/const_ptr.rs
++++ b/library/core/src/ptr/const_ptr.rs
+@@ -2796,3 +2796,20 @@ mod verify {
+     //     }
+     // }
+ }
++
++#[cfg(kani)]
++mod verify_const_ptr_as_ref {
++    use crate::kani;
++
++    #[kani::proof]
++    fn check_const_ptr_as_ref() {
++        let null_p: *const u32 = crate::ptr::null();
++        let none_ref = unsafe { null_p.as_ref() };
++        kani::assert(none_ref.is_none(), "null pointer yields None");
++
++        let x: u32 = kani::any();
++        let p: *const u32 = &x;
++        let some_ref = unsafe { p.as_ref() };
++        kani::assert(some_ref == Some(&x), "valid pointer yields Some(&x)");
++    }
++}

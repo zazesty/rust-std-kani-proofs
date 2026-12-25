@@ -1,0 +1,22 @@
+diff --git a/library/core/src/ptr/mut_ptr.rs b/library/core/src/ptr/mut_ptr.rs
+index 7660587..b324cc8 100644
+--- a/library/core/src/ptr/mut_ptr.rs
++++ b/library/core/src/ptr/mut_ptr.rs
+@@ -3198,3 +3198,17 @@ mod verify {
+     //     }
+     // }
+ }
++
++#[cfg(kani)]
++mod verify_mut_ptr_as_ref_unchecked {
++    use crate::kani;
++
++    #[kani::proof]
++    fn check_mut_ptr_as_ref_unchecked() {
++        let mut x: u32 = kani::any();
++        let p: *mut u32 = &mut x;
++        let r: &u32 = unsafe { p.as_ref_unchecked() };
++        kani::assert(*r == x, "as_ref_unchecked reads original value");
++        kani::assert(r as *const u32 == p as *const u32, "as_ref_unchecked preserves address");
++    }
++}

@@ -1,0 +1,29 @@
+diff --git a/library/core/src/ptr/const_ptr.rs b/library/core/src/ptr/const_ptr.rs
+index fcad677..ede378b 100644
+--- a/library/core/src/ptr/const_ptr.rs
++++ b/library/core/src/ptr/const_ptr.rs
+@@ -2796,3 +2796,24 @@ mod verify {
+     //     }
+     // }
+ }
++
++#[cfg(kani)]
++mod verify_const_ptr_as_uninit_ref {
++    use crate::kani;
++    use crate::mem::MaybeUninit;
++
++    #[kani::proof]
++    fn check_const_ptr_as_uninit_ref() {
++        let null_p: *const u32 = crate::ptr::null();
++        let none_ref = unsafe { null_p.as_uninit_ref() };
++        kani::assert(none_ref.is_none(), "null pointer yields None");
++
++        let x: u32 = kani::any();
++        let m = MaybeUninit::new(x);
++        let p: *const u32 = m.as_ptr();
++        let some_ref = unsafe { p.as_uninit_ref() };
++        kani::assert(some_ref.is_some(), "valid pointer yields Some");
++        let val = unsafe { some_ref.unwrap().assume_init() };
++        kani::assert(val == x, "as_uninit_ref preserves initialized value");
++    }
++}

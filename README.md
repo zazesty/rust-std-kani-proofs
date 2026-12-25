@@ -5,32 +5,32 @@ Mechanically verified Kani proof harnesses and negative-control receipts for Rus
 ## Scoreboard
 
 <!-- SCOREBOARD:START -->
-- **Harnesses proved safe:** 429
-- **Unsafe functions covered:** 425
-- **Challenges touched:** 20
+- **Harnesses proved safe:** 443
+- **Unsafe functions covered:** 439
+- **Challenges touched:** 22
 
 | Date | Challenge | Crate::Fn | Harness | Unsafe | Kani (s) | Peak RSS (MB) |
 |---|---|---|---|---|---|---|
+| 2026-12-25 | #773 | `core::core::slice::rotate::ptr_rotate_gcd` | `check_slice_rotate_ptr_rotate_gcd` | yes | 110.06 | 2617.9 |
+| 2026-12-25 | #755 | `core::core::ptr::mut_ptr::<impl *mut T>::as_ref_unchecked` | `check_mut_ptr_as_ref_unchecked` | yes | 32.17 | 1604.3 |
+| 2026-12-25 | #755 | `core::core::ptr::mut_ptr::<impl *mut T>::as_ref` | `check_mut_ptr_as_ref` | yes | 32.33 | 1601.6 |
+| 2026-12-25 | #755 | `core::core::ptr::mut_ptr::<impl *mut T>::as_mut_unchecked` | `check_mut_ptr_as_mut_unchecked` | yes | 32.17 | 1602.7 |
+| 2026-12-25 | #755 | `core::core::ptr::mut_ptr::<impl *mut T>::as_mut` | `check_mut_ptr_as_mut` | yes | 32.32 | 1602.6 |
+| 2026-12-25 | #755 | `core::core::mem::zeroed` | `check_mem_zeroed` | yes | 32.47 | 1602.6 |
+| 2026-12-25 | #755 | `core::core::mem::transmute_copy` | `check_mem_transmute_copy` | yes | 32.32 | 1601.8 |
+| 2026-12-25 | #755 | `core::core::mem::conjure_zst` | `check_mem_conjure_zst` | yes | 33.33 | 1623.3 |
+| 2026-12-25 | #755 | `core::core::mem::align_of_val_raw` | `check_mem_align_of_val_raw` | yes | 32.29 | 1602.8 |
+| 2026-12-25 | #755 | `core::core::ptr::const_ptr::<impl *const [T]>::as_uninit_slice` | `check_const_ptr_as_uninit_slice` | yes | 32.23 | 1604.8 |
+| 2026-12-25 | #755 | `core::core::ptr::const_ptr::<impl *const T>::as_uninit_ref` | `check_const_ptr_as_uninit_ref` | yes | 32.37 | 1605.2 |
+| 2026-12-25 | #755 | `core::core::ptr::const_ptr::<impl *const T>::as_ref_unchecked` | `check_const_ptr_as_ref_unchecked` | yes | 32.27 | 1602.7 |
+| 2026-12-25 | #755 | `core::core::ptr::const_ptr::<impl *const T>::as_ref` | `check_const_ptr_as_ref` | yes | 32.3 | 1600.2 |
+| 2026-12-25 | #755 | `alloc::alloc::boxed::<impl Allocator for Box<A>>::deallocate` | `check_box_allocator_deallocate` | yes | 33.89 | 1602.1 |
 | 2026-12-24 | #284 | `alloc::vec::Vec::split_at_spare_mut_with_len` | `check_vec_split_at_spare_mut_with_len` | yes | 33.96 | 1601.9 |
 | 2026-12-24 | #284 | `alloc::vec::Vec::set_len` | `check_vec_set_len` | yes | 33.76 | 1598.9 |
 | 2026-12-24 | #284 | `alloc::vec::Vec::from_raw_parts_in` | `check_vec_from_raw_parts_in` | yes | 33.82 | 1603.7 |
 | 2026-12-24 | #284 | `alloc::vec::Vec::from_raw_parts` | `check_vec_from_raw_parts` | yes | 34.17 | 1603.0 |
 | 2026-12-24 | #284 | `alloc::vec::Vec::from_parts_in` | `check_vec_from_parts_in` | yes | 33.82 | 1602.7 |
 | 2026-12-24 | #284 | `alloc::vec::Vec::from_parts` | `check_vec_from_parts` | yes | 33.93 | 1600.6 |
-| 2026-12-24 | #286 | `alloc::collections::vec_deque::VecDeque::push_unchecked` | `check_vec_deque_push_unchecked` | yes | 36.41 | 1603.2 |
-| 2026-12-24 | #286 | `alloc::collections::vec_deque::VecDeque::buffer_write` | `check_vec_deque_buffer_write` | yes | 35.86 | 1602.3 |
-| 2026-12-24 | #286 | `alloc::collections::vec_deque::VecDeque::buffer_read` | `check_vec_deque_buffer_read` | yes | 35.84 | 1600.5 |
-| 2026-12-24 | #286 | `alloc::collections::vec_deque::VecDeque::buffer_range` | `check_vec_deque_buffer_range` | yes | 37.0 | 1602.1 |
-| 2026-12-24 | #284 | `alloc::vec::Vec::append_elements` | `check_vec_append_elements` | yes | 36.92 | 1601.4 |
-| 2026-12-24 | #61 | `alloc::string::String::from_utf8_unchecked` | `check_string_from_utf8_unchecked` | yes | 35.32 | 1600.7 |
-| 2026-12-24 | #281 | `core::slice::<impl [T]>::swap_unchecked` | `check_slice_swap_unchecked` | yes | 35.54 | 1781.4 |
-| 2026-12-24 | #281 | `core::slice::<impl [T]>::split_at_mut_unchecked` | `check_slice_split_at_mut_unchecked` | yes | 34.98 | 1777.5 |
-| 2026-12-24 | #281 | `core::slice::<impl [T]>::get_unchecked_mut` | `check_slice_get_unchecked_mut` | yes | 34.81 | 1771.5 |
-| 2026-12-24 | #281 | `core::slice::<impl [T]>::get_unchecked` | `check_slice_get_unchecked` | yes | 35.15 | 1773.6 |
-| 2026-12-24 | #281 | `core::slice::<impl [T]>::get_disjoint_unchecked_mut` | `check_slice_get_disjoint_unchecked_mut` | yes | 35.9 | 1780.3 |
-| 2026-12-24 | #281 | `core::slice::<impl [T]>::as_chunks_unchecked_mut` | `check_slice_as_chunks_unchecked_mut` | yes | 34.7 | 1774.0 |
-| 2026-12-24 | #281 | `core::slice::<impl [T]>::as_chunks_unchecked` | `check_slice_as_chunks_unchecked` | yes | 34.85 | 1774.3 |
-| 2026-12-24 | #771 | `alloc::ffi::c_str::CString::from_vec_with_nul_unchecked` | `check_cstring_from_vec_with_nul_unchecked` | yes | 38.0 | 1600.0 |
 <!-- SCOREBOARD:END -->
 
 ## Verification & Anti-Cheat Contract

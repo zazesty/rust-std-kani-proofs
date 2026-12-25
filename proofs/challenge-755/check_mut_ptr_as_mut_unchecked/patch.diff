@@ -1,0 +1,24 @@
+diff --git a/library/core/src/ptr/mut_ptr.rs b/library/core/src/ptr/mut_ptr.rs
+index 7660587..77e26ec 100644
+--- a/library/core/src/ptr/mut_ptr.rs
++++ b/library/core/src/ptr/mut_ptr.rs
+@@ -3198,3 +3198,19 @@ mod verify {
+     //     }
+     // }
+ }
++
++#[cfg(kani)]
++mod verify_mut_ptr_as_mut_unchecked {
++    use crate::kani;
++
++    #[kani::proof]
++    fn check_mut_ptr_as_mut_unchecked() {
++        let mut x: u32 = kani::any();
++        let new_val: u32 = kani::any();
++        let p: *mut u32 = &mut x;
++        let r: &mut u32 = unsafe { p.as_mut_unchecked() };
++        kani::assert(r as *mut u32 == p, "as_mut_unchecked preserves address");
++        *r = new_val;
++        kani::assert(x == new_val, "writing through as_mut_unchecked updates pointee");
++    }
++}
