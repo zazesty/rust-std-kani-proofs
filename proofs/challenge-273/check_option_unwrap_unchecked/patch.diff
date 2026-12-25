@@ -1,0 +1,17 @@
+diff --git a/library/core/src/option.rs b/library/core/src/option.rs
+index 35f3187..a4cbf5f 100644
+--- a/library/core/src/option.rs
++++ b/library/core/src/option.rs
+@@ -3085,4 +3085,12 @@ mod verify {
+             assert!(empty_slice.is_empty()); // Explicit check for emptiness
+         }
+     }
++
++    #[kani::proof]
++    fn check_option_unwrap_unchecked() {
++        let val: u32 = kani::any();
++        let opt: Option<u32> = Some(val);
++        let unwrapped = unsafe { opt.unwrap_unchecked() };
++        assert_eq!(unwrapped, val);
++    }
+ }

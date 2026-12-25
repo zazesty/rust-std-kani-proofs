@@ -1,0 +1,21 @@
+diff --git a/library/core/src/ptr/non_null.rs b/library/core/src/ptr/non_null.rs
+index 18423d0..7bc1660 100644
+--- a/library/core/src/ptr/non_null.rs
++++ b/library/core/src/ptr/non_null.rs
+@@ -3075,4 +3075,16 @@ mod verify {
+             src.copy_from_nonoverlapping(dest, count);
+         }
+     }
++
++    #[kani::proof]
++    fn check_nonnull_byte_add() {
++        let arr: [u32; 4] = kani::any();
++        let idx: usize = kani::any();
++        kani::assume(idx < 4);
++        let base = NonNull::from(&arr[0]);
++        let ptr = unsafe { base.byte_add(idx * core::mem::size_of::<u32>()) };
++        let val = unsafe { ptr.read() };
++        assert_eq!(val, arr[idx]);
++    }
++
+ }

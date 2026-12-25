@@ -1,0 +1,24 @@
+diff --git a/library/core/src/result.rs b/library/core/src/result.rs
+index 33695d1..a274290 100644
+--- a/library/core/src/result.rs
++++ b/library/core/src/result.rs
+@@ -2212,3 +2212,19 @@ const impl<T, E, F: [const] From<E>> ops::FromResidual<ops::Yeet<E>> for Result<
+ const impl<T, E> ops::Residual<T> for Result<!, E> {
+     type TryType = Result<T, E>;
+ }
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify {
++    use super::*;
++    use crate::kani;
++
++    #[kani::proof]
++    fn check_result_unwrap_err_unchecked() {
++        let err: u32 = kani::any();
++        let res: Result<u8, u32> = Err(err);
++        let unwrapped = unsafe { res.unwrap_err_unchecked() };
++        assert_eq!(unwrapped, err);
++    }
++
++}

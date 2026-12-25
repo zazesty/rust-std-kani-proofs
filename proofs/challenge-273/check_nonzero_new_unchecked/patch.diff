@@ -1,0 +1,24 @@
+diff --git a/library/core/src/num/nonzero.rs b/library/core/src/num/nonzero.rs
+index f3b16ee..183f552 100644
+--- a/library/core/src/num/nonzero.rs
++++ b/library/core/src/num/nonzero.rs
+@@ -5463,3 +5463,19 @@ mod verify {
+         u128::MAX
+     );
+ }
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_extra {
++    use super::*;
++    use crate::kani;
++
++    #[kani::proof]
++    fn check_nonzero_new_unchecked() {
++        let n: u32 = kani::any();
++        kani::assume(n != 0);
++        let nz = unsafe { NonZero::<u32>::new_unchecked(n) };
++        assert_eq!(nz.get(), n);
++    }
++
++}

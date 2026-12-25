@@ -1,0 +1,24 @@
+diff --git a/library/core/src/hint.rs b/library/core/src/hint.rs
+index 443e929..b88cd18 100644
+--- a/library/core/src/hint.rs
++++ b/library/core/src/hint.rs
+@@ -1034,3 +1034,19 @@ pub const fn prefetch_read_instruction<T>(ptr: *const T, locality: Locality) {
+         Locality::L1 => intrinsics::prefetch_read_instruction::<T, { Locality::L1.to_llvm() }>(ptr),
+     }
+ }
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_extra {
++    use super::*;
++    use crate::kani;
++
++    #[kani::proof]
++    fn check_hint_assert_unchecked() {
++        let x: u32 = kani::any();
++        kani::assume(x < 100);
++        unsafe { assert_unchecked(x < 100); }
++        assert!(x < 100);
++    }
++
++}

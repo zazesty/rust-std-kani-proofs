@@ -1,0 +1,25 @@
+diff --git a/library/core/src/pin.rs b/library/core/src/pin.rs
+index 58e63ff..7b68441 100644
+--- a/library/core/src/pin.rs
++++ b/library/core/src/pin.rs
+@@ -2216,3 +2216,20 @@ pub const unsafe fn pin_new_unchecked_in_helper<'a, T>(
+     // SAFETY: Ensured by the caller.
+     unsafe { Pin::new_unchecked(&mut pinned.value) }
+ }
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify {
++    use super::*;
++    use crate::kani;
++
++    #[kani::proof]
++    fn check_pin_into_inner_unchecked() {
++        let mut x: u32 = kani::any();
++        let expected = x;
++        let pinned = unsafe { Pin::new_unchecked(&mut x) };
++        let inner = unsafe { Pin::into_inner_unchecked(pinned) };
++        assert_eq!(*inner, expected);
++    }
++
++}

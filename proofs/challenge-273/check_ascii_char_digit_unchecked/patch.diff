@@ -1,0 +1,24 @@
+diff --git a/library/core/src/ascii/ascii_char.rs b/library/core/src/ascii/ascii_char.rs
+index 870ca57..959b686 100644
+--- a/library/core/src/ascii/ascii_char.rs
++++ b/library/core/src/ascii/ascii_char.rs
+@@ -1247,3 +1247,19 @@ impl fmt::Debug for AsciiChar {
+         f.write_str(buf[..len].as_str())
+     }
+ }
++
++#[cfg(kani)]
++#[unstable(feature = "kani", issue = "none")]
++mod verify_extra {
++    use super::*;
++    use crate::kani;
++
++    #[kani::proof]
++    fn check_ascii_char_digit_unchecked() {
++        let d: u8 = kani::any();
++        kani::assume(d < 10);
++        let c = unsafe { AsciiChar::digit_unchecked(d) };
++        assert_eq!(c.to_u8(), b'0' + d);
++    }
++
++}

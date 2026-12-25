@@ -1,0 +1,22 @@
+diff --git a/library/core/src/ptr/non_null.rs b/library/core/src/ptr/non_null.rs
+index 18423d0..e26d572 100644
+--- a/library/core/src/ptr/non_null.rs
++++ b/library/core/src/ptr/non_null.rs
+@@ -3075,4 +3075,17 @@ mod verify {
+             src.copy_from_nonoverlapping(dest, count);
+         }
+     }
++
++    #[kani::proof]
++    fn check_nonnull_offset_from_unsigned() {
++        let arr: [u32; 4] = kani::any();
++        let i: usize = kani::any();
++        let j: usize = kani::any();
++        kani::assume(i <= j && j < 4);
++        let p_i = NonNull::from(&arr[i]);
++        let p_j = NonNull::from(&arr[j]);
++        let diff = unsafe { p_j.offset_from_unsigned(p_i) };
++        assert_eq!(diff, j - i);
++    }
++
+ }
