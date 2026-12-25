@@ -1,0 +1,33 @@
+diff --git a/library/core/src/mem/manually_drop.rs b/library/core/src/mem/manually_drop.rs
+index 3fb844c..7d282f2 100644
+--- a/library/core/src/mem/manually_drop.rs
++++ b/library/core/src/mem/manually_drop.rs
+@@ -283,3 +283,28 @@ const impl<T: ?Sized> DerefMut for ManuallyDrop<T> {
+ 
+ #[unstable(feature = "deref_pure_trait", issue = "87121")]
+ unsafe impl<T: ?Sized> DerefPure for ManuallyDrop<T> {}
++
++#[cfg(kani)]
++mod verify_manually_drop_take {
++    use crate::kani;
++    use crate::mem::ManuallyDrop;
++
++    struct Pair {
++        a: u32,
++        b: u8,
++    }
++
++    #[kani::proof]
++    fn check_manually_drop_take() {
++        let x: u32 = kani::any();
++        let mut slot = ManuallyDrop::new(x);
++        let taken = unsafe { ManuallyDrop::take(&mut slot) };
++        kani::assert(taken == x, "take returns original primitive value");
++
++        let a: u32 = kani::any();
++        let b: u8 = kani::any();
++        let mut pslot = ManuallyDrop::new(Pair { a, b });
++        let ptaken = unsafe { ManuallyDrop::take(&mut pslot) };
++        kani::assert(ptaken.a == a && ptaken.b == b, "take returns original struct fields");
++    }
++}

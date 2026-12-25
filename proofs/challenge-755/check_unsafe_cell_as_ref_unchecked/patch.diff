@@ -1,0 +1,23 @@
+diff --git a/library/core/src/cell.rs b/library/core/src/cell.rs
+index 515b68d..c79a183 100644
+--- a/library/core/src/cell.rs
++++ b/library/core/src/cell.rs
+@@ -2722,3 +2722,18 @@ unsafe impl<'b, T: ?Sized> PinSafePointer for Ref<'b, T> {}
+ // can manage to create one.
+ #[unstable(feature = "pin_coerce_unsized_trait", issue = "150112")]
+ unsafe impl<'b, T: ?Sized> PinSafePointer for RefMut<'b, T> {}
++
++#[cfg(kani)]
++mod verify_unsafe_cell_as_ref_unchecked {
++    use crate::cell::UnsafeCell;
++    use crate::kani;
++
++    #[kani::proof]
++    fn check_unsafe_cell_as_ref_unchecked() {
++        let x: u32 = kani::any();
++        let cell = UnsafeCell::new(x);
++        let r: &u32 = unsafe { cell.as_ref_unchecked() };
++        kani::assert(*r == x, "as_ref_unchecked reads stored value");
++        kani::assert(r as *const u32 == cell.get(), "as_ref_unchecked preserves address");
++    }
++}

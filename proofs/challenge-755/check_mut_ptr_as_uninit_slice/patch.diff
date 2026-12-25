@@ -1,0 +1,39 @@
+diff --git a/library/core/src/ptr/mut_ptr.rs b/library/core/src/ptr/mut_ptr.rs
+index 7660587..91f82f9 100644
+--- a/library/core/src/ptr/mut_ptr.rs
++++ b/library/core/src/ptr/mut_ptr.rs
+@@ -3198,3 +3198,34 @@ mod verify {
+     //     }
+     // }
+ }
++
++#[cfg(kani)]
++mod verify_mut_ptr_as_uninit_slice {
++    use crate::kani;
++    use crate::mem::MaybeUninit;
++
++    #[kani::proof]
++    fn check_mut_ptr_as_uninit_slice() {
++        let len: usize = kani::any();
++        let null_s: *mut [u32] = crate::ptr::slice_from_raw_parts_mut(crate::ptr::null_mut(), len);
++        kani::assert(unsafe { null_s.as_uninit_slice() }.is_none(), "null slice yields None");
++
++        let mut arr: [MaybeUninit<u32>; 4] = [
++            MaybeUninit::new(kani::any()),
++            MaybeUninit::new(kani::any()),
++            MaybeUninit::new(kani::any()),
++            MaybeUninit::new(kani::any()),
++        ];
++        let p: *mut [u32] = crate::ptr::slice_from_raw_parts_mut(arr.as_mut_ptr() as *mut u32, 4);
++        let s = unsafe { p.as_uninit_slice() };
++        kani::assert(s.is_some(), "valid slice yields Some");
++        let s = s.unwrap();
++        kani::assert(s.len() == 4, "preserves length");
++        let idx: usize = kani::any();
++        kani::assume(idx < 4);
++        kani::assert(
++            unsafe { s[idx].assume_init() } == unsafe { arr[idx].assume_init() },
++            "element matches backing array"
++        );
++    }
++}

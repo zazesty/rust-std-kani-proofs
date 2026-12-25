@@ -1,0 +1,25 @@
+diff --git a/library/core/src/ptr/const_ptr.rs b/library/core/src/ptr/const_ptr.rs
+index fcad677..29bf3a1 100644
+--- a/library/core/src/ptr/const_ptr.rs
++++ b/library/core/src/ptr/const_ptr.rs
+@@ -2796,3 +2796,20 @@ mod verify {
+     //     }
+     // }
+ }
++
++#[cfg(kani)]
++mod verify_const_ptr_add {
++    use crate::kani;
++
++    #[kani::proof]
++    fn check_const_ptr_add() {
++        let arr: [u32; 4] = [kani::any(), kani::any(), kani::any(), kani::any()];
++        let base: *const u32 = arr.as_ptr();
++        let idx: usize = kani::any();
++        kani::assume(idx < arr.len());
++        let p = unsafe { base.add(idx) };
++        kani::assert(unsafe { *p } == arr[idx], "add dereferences expected element");
++        let end = unsafe { base.add(arr.len()) };
++        kani::assert(unsafe { end.offset_from_unsigned(base) } == arr.len(), "one-past-end distance matches len");
++    }
++}

@@ -1,0 +1,26 @@
+diff --git a/library/core/src/ptr/const_ptr.rs b/library/core/src/ptr/const_ptr.rs
+index fcad677..003e9b1 100644
+--- a/library/core/src/ptr/const_ptr.rs
++++ b/library/core/src/ptr/const_ptr.rs
+@@ -2796,3 +2796,21 @@ mod verify {
+     //     }
+     // }
+ }
++
++#[cfg(kani)]
++mod verify_const_ptr_byte_sub {
++    use crate::kani;
++
++    #[kani::proof]
++    fn check_const_ptr_byte_sub() {
++        let arr: [u32; 4] = [kani::any(), kani::any(), kani::any(), kani::any()];
++        let base: *const u32 = arr.as_ptr();
++        let end: *const u32 = unsafe { base.add(arr.len()) };
++        let count: usize = kani::any();
++        kani::assume(count >= 1 && count <= arr.len());
++        let byte_off = count * core::mem::size_of::<u32>();
++        let p = unsafe { end.byte_sub(byte_off) };
++        kani::assert(unsafe { *p } == arr[arr.len() - count], "byte_sub dereferences expected element");
++        kani::assert(unsafe { end.byte_offset_from_unsigned(p) } == byte_off, "byte distance matches offset");
++    }
++}

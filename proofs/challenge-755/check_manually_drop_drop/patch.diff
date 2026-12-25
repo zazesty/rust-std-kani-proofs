@@ -1,0 +1,39 @@
+diff --git a/library/core/src/mem/manually_drop.rs b/library/core/src/mem/manually_drop.rs
+index 3fb844c..91573af 100644
+--- a/library/core/src/mem/manually_drop.rs
++++ b/library/core/src/mem/manually_drop.rs
+@@ -283,3 +283,34 @@ const impl<T: ?Sized> DerefMut for ManuallyDrop<T> {
+ 
+ #[unstable(feature = "deref_pure_trait", issue = "87121")]
+ unsafe impl<T: ?Sized> DerefPure for ManuallyDrop<T> {}
++
++#[cfg(kani)]
++mod verify_manually_drop_drop {
++    use crate::cell::Cell;
++    use crate::kani;
++    use crate::mem::ManuallyDrop;
++
++    struct TrackDrop<'a> {
++        count: &'a Cell<u32>,
++        tag: u32,
++    }
++
++    impl Drop for TrackDrop<'_> {
++        fn drop(&mut self) {
++            self.count.set(self.count.get() + 1);
++        }
++    }
++
++    #[kani::proof]
++    fn check_manually_drop_drop() {
++        let init: u32 = kani::any();
++        kani::assume(init < u32::MAX);
++        let tag: u32 = kani::any();
++        let counter = Cell::new(init);
++        let mut slot = ManuallyDrop::new(TrackDrop { count: &counter, tag });
++        kani::assert(slot.tag == tag, "tag preserved before drop");
++        kani::assert(counter.get() == init, "drop has not run yet");
++        unsafe { ManuallyDrop::drop(&mut slot) };
++        kani::assert(counter.get() == init + 1, "drop ran exactly once");
++    }
++}

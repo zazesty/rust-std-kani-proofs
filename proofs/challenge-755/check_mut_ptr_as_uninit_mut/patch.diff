@@ -1,0 +1,31 @@
+diff --git a/library/core/src/ptr/mut_ptr.rs b/library/core/src/ptr/mut_ptr.rs
+index 7660587..c17fd44 100644
+--- a/library/core/src/ptr/mut_ptr.rs
++++ b/library/core/src/ptr/mut_ptr.rs
+@@ -3198,3 +3198,26 @@ mod verify {
+     //     }
+     // }
+ }
++
++#[cfg(kani)]
++mod verify_mut_ptr_as_uninit_mut {
++    use crate::kani;
++    use crate::mem::MaybeUninit;
++
++    #[kani::proof]
++    fn check_mut_ptr_as_uninit_mut() {
++        let null_p: *mut u32 = crate::ptr::null_mut();
++        let none_ref = unsafe { null_p.as_uninit_mut() };
++        kani::assert(none_ref.is_none(), "null pointer yields None");
++
++        let mut m: MaybeUninit<u32> = MaybeUninit::uninit();
++        let p: *mut u32 = m.as_mut_ptr();
++        let x: u32 = kani::any();
++        let some_ref = unsafe { p.as_uninit_mut() };
++        kani::assert(some_ref.is_some(), "valid pointer yields Some");
++        let r = some_ref.unwrap();
++        kani::assert(r.as_mut_ptr() == p, "preserves address");
++        r.write(x);
++        kani::assert(unsafe { m.assume_init() } == x, "write through as_uninit_mut persists");
++    }
++}

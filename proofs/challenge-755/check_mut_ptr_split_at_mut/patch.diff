@@ -1,0 +1,33 @@
+diff --git a/library/core/src/ptr/mut_ptr.rs b/library/core/src/ptr/mut_ptr.rs
+index 7660587..a8cf1e6 100644
+--- a/library/core/src/ptr/mut_ptr.rs
++++ b/library/core/src/ptr/mut_ptr.rs
+@@ -3198,3 +3198,28 @@ mod verify {
+     //     }
+     // }
+ }
++
++#[cfg(kani)]
++mod verify_mut_ptr_split_at_mut {
++    use crate::kani;
++
++    #[kani::proof]
++    fn check_mut_ptr_split_at_mut() {
++        let mut arr: [u32; 4] = [kani::any(), kani::any(), kani::any(), kani::any()];
++        let orig = arr;
++        let mid: usize = kani::any();
++        kani::assume(mid <= arr.len());
++        let p: *mut [u32] = &mut arr;
++        let (left, right) = unsafe { p.split_at_mut(mid) };
++        kani::assert(left.len() == mid, "left length equals mid");
++        kani::assert(right.len() == 4 - mid, "right length equals len - mid");
++        kani::assert(left.as_mut_ptr() == p.as_mut_ptr(), "left starts at base");
++        kani::assert(right.as_mut_ptr() == unsafe { p.as_mut_ptr().add(mid) }, "right starts at base + mid");
++        let i: usize = kani::any();
++        if i < mid {
++            kani::assert(unsafe { *left.as_mut_ptr().add(i) } == orig[i], "left preserves value");
++        } else if i < 4 {
++            kani::assert(unsafe { *right.as_mut_ptr().add(i - mid) } == orig[i], "right preserves value");
++        }
++    }
++}

@@ -1,0 +1,38 @@
+diff --git a/library/core/src/cell.rs b/library/core/src/cell.rs
+index 515b68d..f3edcc5 100644
+--- a/library/core/src/cell.rs
++++ b/library/core/src/cell.rs
+@@ -2722,3 +2722,33 @@ unsafe impl<'b, T: ?Sized> PinSafePointer for Ref<'b, T> {}
+ // can manage to create one.
+ #[unstable(feature = "pin_coerce_unsized_trait", issue = "150112")]
+ unsafe impl<'b, T: ?Sized> PinSafePointer for RefMut<'b, T> {}
++
++#[cfg(kani)]
++mod verify_ref_cell_try_borrow_unguarded {
++    use crate::cell::RefCell;
++    use crate::kani;
++
++    #[kani::proof]
++    fn check_ref_cell_try_borrow_unguarded() {
++        let x: u32 = kani::any();
++        let rc = RefCell::new(x);
++
++        let r0 = unsafe { rc.try_borrow_unguarded() };
++        kani::assert(r0.is_ok() && *r0.unwrap() == x, "unborrowed returns Ok(&x)");
++
++        {
++            let _shared = rc.borrow();
++            let r1 = unsafe { rc.try_borrow_unguarded() };
++            kani::assert(r1.is_ok() && *r1.unwrap() == x, "shared borrow returns Ok(&x)");
++        }
++
++        {
++            let mut _mut_b = rc.borrow_mut();
++            let r2 = unsafe { rc.try_borrow_unguarded() };
++            kani::assert(r2.is_err(), "mutable borrow returns Err");
++        }
++
++        let r3 = unsafe { rc.try_borrow_unguarded() };
++        kani::assert(r3.is_ok() && *r3.unwrap() == x, "after drop returns Ok(&x)");
++    }
++}

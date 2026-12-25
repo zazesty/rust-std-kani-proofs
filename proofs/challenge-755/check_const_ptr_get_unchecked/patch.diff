@@ -1,0 +1,33 @@
+diff --git a/library/core/src/ptr/const_ptr.rs b/library/core/src/ptr/const_ptr.rs
+index fcad677..5fe2881 100644
+--- a/library/core/src/ptr/const_ptr.rs
++++ b/library/core/src/ptr/const_ptr.rs
+@@ -2796,3 +2796,28 @@ mod verify {
+     //     }
+     // }
+ }
++
++#[cfg(kani)]
++mod verify_const_ptr_get_unchecked {
++    use crate::kani;
++
++    #[kani::proof]
++    fn check_const_ptr_get_unchecked() {
++        let arr: [u32; 4] = [kani::any(), kani::any(), kani::any(), kani::any()];
++        let p: *const [u32] = &arr;
++        let idx: usize = kani::any();
++        kani::assume(idx < arr.len());
++        let elem_ptr: *const u32 = unsafe { p.get_unchecked(idx) };
++        kani::assert(elem_ptr == unsafe { p.as_ptr().add(idx) }, "element address matches add");
++        kani::assert(unsafe { *elem_ptr } == arr[idx], "element value matches");
++
++        let start: usize = kani::any();
++        let end: usize = kani::any();
++        kani::assume(start <= end && end <= arr.len());
++        let sub_ptr: *const [u32] = unsafe { p.get_unchecked(start..end) };
++        kani::assert(sub_ptr.len() == end - start, "subslice length matches");
++        if start < end {
++            kani::assert(unsafe { *sub_ptr.as_ptr() } == arr[start], "subslice head matches");
++        }
++    }
++}

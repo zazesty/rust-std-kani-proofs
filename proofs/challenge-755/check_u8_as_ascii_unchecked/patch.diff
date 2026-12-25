@@ -1,0 +1,21 @@
+diff --git a/library/core/src/num/mod.rs b/library/core/src/num/mod.rs
+index 0d32e34..b75d749 100644
+--- a/library/core/src/num/mod.rs
++++ b/library/core/src/num/mod.rs
+@@ -2429,3 +2429,16 @@ mod verify {
+         assert_eq!(result, num1 as i128);
+     }
+ }
++
++#[cfg(kani)]
++mod verify_u8_as_ascii_unchecked {
++    use crate::kani;
++
++    #[kani::proof]
++    fn check_u8_as_ascii_unchecked() {
++        let b: u8 = kani::any();
++        kani::assume(b.is_ascii());
++        let ch = unsafe { b.as_ascii_unchecked() };
++        kani::assert(ch.to_u8() == b, "as_ascii_unchecked preserves byte value");
++    }
++}

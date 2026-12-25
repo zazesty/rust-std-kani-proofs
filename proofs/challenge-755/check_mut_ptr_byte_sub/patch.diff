@@ -1,0 +1,28 @@
+diff --git a/library/core/src/ptr/mut_ptr.rs b/library/core/src/ptr/mut_ptr.rs
+index 7660587..73c7da1 100644
+--- a/library/core/src/ptr/mut_ptr.rs
++++ b/library/core/src/ptr/mut_ptr.rs
+@@ -3198,3 +3198,23 @@ mod verify {
+     //     }
+     // }
+ }
++
++#[cfg(kani)]
++mod verify_mut_ptr_byte_sub {
++    use crate::kani;
++
++    #[kani::proof]
++    fn check_mut_ptr_byte_sub() {
++        let mut arr: [u32; 4] = [kani::any(), kani::any(), kani::any(), kani::any()];
++        let base: *mut u32 = arr.as_mut_ptr();
++        let end: *mut u32 = unsafe { base.add(arr.len()) };
++        let count: usize = kani::any();
++        kani::assume(count >= 1 && count <= arr.len());
++        let byte_off = count * core::mem::size_of::<u32>();
++        let val: u32 = kani::any();
++        let p = unsafe { end.byte_sub(byte_off) };
++        unsafe { *p = val; }
++        kani::assert(arr[arr.len() - count] == val, "write via byte_sub updates expected element");
++        kani::assert(unsafe { end.byte_offset_from_unsigned(p) } == byte_off, "byte distance matches offset");
++    }
++}

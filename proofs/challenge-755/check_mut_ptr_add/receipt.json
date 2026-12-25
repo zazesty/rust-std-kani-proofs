@@ -1,0 +1,25 @@
+{
+  "verified": true,
+  "harness_name": "check_mut_ptr_add",
+  "kani_harness": "ptr::mut_ptr::verify_mut_ptr_add::check_mut_ptr_add",
+  "source_relpath": "library/core/src/ptr/mut_ptr.rs",
+  "integrity": {
+    "ok": true,
+    "errors": [],
+    "files": [
+      "library/core/src/ptr/mut_ptr.rs"
+    ],
+    "harnesses": [
+      "check_mut_ptr_add"
+    ],
+    "touches_unsafe": true
+  },
+  "kani_seconds": 33.88,
+  "peak_rss_mb": 1602.9,
+  "neg_control_passed": true,
+  "neg_control_seconds": 34.65,
+  "upstream_commit": "d515b96d0bfd704d74569791b340ea0e5ba96176",
+  "kani_commit": "a45968896249b9b7b2547fa73a1550a4822883a5",
+  "error": "",
+  "output_tail": ""
+}

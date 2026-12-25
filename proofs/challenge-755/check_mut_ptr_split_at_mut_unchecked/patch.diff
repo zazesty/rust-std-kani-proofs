@@ -1,0 +1,38 @@
+diff --git a/library/core/src/ptr/mut_ptr.rs b/library/core/src/ptr/mut_ptr.rs
+index 7660587..c0624da 100644
+--- a/library/core/src/ptr/mut_ptr.rs
++++ b/library/core/src/ptr/mut_ptr.rs
+@@ -3198,3 +3198,33 @@ mod verify {
+     //     }
+     // }
+ }
++
++#[cfg(kani)]
++mod verify_mut_ptr_split_at_mut_unchecked {
++    use crate::kani;
++
++    #[kani::proof]
++    fn check_mut_ptr_split_at_mut_unchecked() {
++        let mut arr: [u32; 4] = [kani::any(), kani::any(), kani::any(), kani::any()];
++        let orig = arr;
++        let mid: usize = kani::any();
++        kani::assume(mid <= arr.len());
++        let p: *mut [u32] = &mut arr;
++        let (left, right) = unsafe { p.split_at_mut_unchecked(mid) };
++        kani::assert(left.len() == mid, "left length equals mid");
++        kani::assert(right.len() == 4 - mid, "right length equals len - mid");
++        kani::assert(left.as_mut_ptr() == p.as_mut_ptr(), "left starts at base");
++        kani::assert(right.as_mut_ptr() == unsafe { p.as_mut_ptr().add(mid) }, "right starts at base + mid");
++        let new_val: u32 = kani::any();
++        if mid > 0 {
++            unsafe { *left.as_mut_ptr() = new_val; }
++            kani::assert(arr[0] == new_val, "writing left[0] updates arr[0]");
++        } else {
++            unsafe { *right.as_mut_ptr() = new_val; }
++            kani::assert(arr[0] == new_val, "writing right[0] updates arr[0]");
++        }
++        if mid < 4 && mid > 0 {
++            kani::assert(unsafe { *right.as_mut_ptr() } == orig[mid], "right[0] preserved");
++        }
++    }
++}

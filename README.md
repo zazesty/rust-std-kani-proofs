@@ -5,32 +5,32 @@ Mechanically verified Kani proof harnesses and negative-control receipts for Rus
 ## Scoreboard
 
 <!-- SCOREBOARD:START -->
-- **Harnesses proved safe:** 443
-- **Unsafe functions covered:** 439
+- **Harnesses proved safe:** 466
+- **Unsafe functions covered:** 462
 - **Challenges touched:** 22
 
 | Date | Challenge | Crate::Fn | Harness | Unsafe | Kani (s) | Peak RSS (MB) |
 |---|---|---|---|---|---|---|
-| 2026-12-25 | #773 | `core::core::slice::rotate::ptr_rotate_gcd` | `check_slice_rotate_ptr_rotate_gcd` | yes | 110.06 | 2617.9 |
-| 2026-12-25 | #755 | `core::core::ptr::mut_ptr::<impl *mut T>::as_ref_unchecked` | `check_mut_ptr_as_ref_unchecked` | yes | 32.17 | 1604.3 |
-| 2026-12-25 | #755 | `core::core::ptr::mut_ptr::<impl *mut T>::as_ref` | `check_mut_ptr_as_ref` | yes | 32.33 | 1601.6 |
-| 2026-12-25 | #755 | `core::core::ptr::mut_ptr::<impl *mut T>::as_mut_unchecked` | `check_mut_ptr_as_mut_unchecked` | yes | 32.17 | 1602.7 |
-| 2026-12-25 | #755 | `core::core::ptr::mut_ptr::<impl *mut T>::as_mut` | `check_mut_ptr_as_mut` | yes | 32.32 | 1602.6 |
-| 2026-12-25 | #755 | `core::core::mem::zeroed` | `check_mem_zeroed` | yes | 32.47 | 1602.6 |
-| 2026-12-25 | #755 | `core::core::mem::transmute_copy` | `check_mem_transmute_copy` | yes | 32.32 | 1601.8 |
-| 2026-12-25 | #755 | `core::core::mem::conjure_zst` | `check_mem_conjure_zst` | yes | 33.33 | 1623.3 |
-| 2026-12-25 | #755 | `core::core::mem::align_of_val_raw` | `check_mem_align_of_val_raw` | yes | 32.29 | 1602.8 |
-| 2026-12-25 | #755 | `core::core::ptr::const_ptr::<impl *const [T]>::as_uninit_slice` | `check_const_ptr_as_uninit_slice` | yes | 32.23 | 1604.8 |
-| 2026-12-25 | #755 | `core::core::ptr::const_ptr::<impl *const T>::as_uninit_ref` | `check_const_ptr_as_uninit_ref` | yes | 32.37 | 1605.2 |
-| 2026-12-25 | #755 | `core::core::ptr::const_ptr::<impl *const T>::as_ref_unchecked` | `check_const_ptr_as_ref_unchecked` | yes | 32.27 | 1602.7 |
-| 2026-12-25 | #755 | `core::core::ptr::const_ptr::<impl *const T>::as_ref` | `check_const_ptr_as_ref` | yes | 32.3 | 1600.2 |
-| 2026-12-25 | #755 | `alloc::alloc::boxed::<impl Allocator for Box<A>>::deallocate` | `check_box_allocator_deallocate` | yes | 33.89 | 1602.1 |
-| 2026-12-24 | #284 | `alloc::vec::Vec::split_at_spare_mut_with_len` | `check_vec_split_at_spare_mut_with_len` | yes | 33.96 | 1601.9 |
-| 2026-12-24 | #284 | `alloc::vec::Vec::set_len` | `check_vec_set_len` | yes | 33.76 | 1598.9 |
-| 2026-12-24 | #284 | `alloc::vec::Vec::from_raw_parts_in` | `check_vec_from_raw_parts_in` | yes | 33.82 | 1603.7 |
-| 2026-12-24 | #284 | `alloc::vec::Vec::from_raw_parts` | `check_vec_from_raw_parts` | yes | 34.17 | 1603.0 |
-| 2026-12-24 | #284 | `alloc::vec::Vec::from_parts_in` | `check_vec_from_parts_in` | yes | 33.82 | 1602.7 |
-| 2026-12-24 | #284 | `alloc::vec::Vec::from_parts` | `check_vec_from_parts` | yes | 33.93 | 1600.6 |
+| 2026-12-25 | #755 | `core::core::cell::UnsafeCell::replace` | `check_unsafe_cell_replace` | yes | 34.75 | 1604.9 |
+| 2026-12-25 | #755 | `core::core::cell::UnsafeCell::as_ref_unchecked` | `check_unsafe_cell_as_ref_unchecked` | yes | 34.11 | 1603.1 |
+| 2026-12-25 | #755 | `core::core::cell::UnsafeCell::as_mut_unchecked` | `check_unsafe_cell_as_mut_unchecked` | yes | 34.26 | 1601.7 |
+| 2026-12-25 | #755 | `core::core::num::<impl u8>::as_ascii_unchecked` | `check_u8_as_ascii_unchecked` | yes | 35.14 | 1605.0 |
+| 2026-12-25 | #755 | `core::core::cell::RefCell::try_borrow_unguarded` | `check_ref_cell_try_borrow_unguarded` | yes | 35.11 | 1641.0 |
+| 2026-12-25 | #755 | `core::core::ptr::mut_ptr::<impl *mut T>::sub` | `check_mut_ptr_sub` | yes | 34.16 | 1603.1 |
+| 2026-12-25 | #755 | `core::core::ptr::mut_ptr::<impl *mut [T]>::split_at_mut_unchecked` | `check_mut_ptr_split_at_mut_unchecked` | yes | 34.78 | 1602.8 |
+| 2026-12-25 | #755 | `core::core::ptr::mut_ptr::<impl *mut [T]>::split_at_mut` | `check_mut_ptr_split_at_mut` | yes | 34.74 | 1604.0 |
+| 2026-12-25 | #755 | `core::core::ptr::mut_ptr::<impl *mut [T]>::get_unchecked_mut` | `check_mut_ptr_get_unchecked_mut` | yes | 34.66 | 1603.2 |
+| 2026-12-25 | #755 | `core::core::ptr::mut_ptr::<impl *mut T>::byte_sub` | `check_mut_ptr_byte_sub` | yes | 35.51 | 1601.9 |
+| 2026-12-25 | #755 | `core::core::ptr::mut_ptr::<impl *mut T>::byte_add` | `check_mut_ptr_byte_add` | yes | 34.71 | 1602.8 |
+| 2026-12-25 | #755 | `core::core::ptr::mut_ptr::<impl *mut [T]>::as_uninit_slice_mut` | `check_mut_ptr_as_uninit_slice_mut` | yes | 34.44 | 1602.5 |
+| 2026-12-25 | #755 | `core::core::ptr::mut_ptr::<impl *mut [T]>::as_uninit_slice` | `check_mut_ptr_as_uninit_slice` | yes | 34.54 | 1605.5 |
+| 2026-12-25 | #755 | `core::core::ptr::mut_ptr::<impl *mut T>::as_uninit_ref` | `check_mut_ptr_as_uninit_ref` | yes | 47.49 | 1603.8 |
+| 2026-12-25 | #755 | `core::core::ptr::mut_ptr::<impl *mut T>::as_uninit_mut` | `check_mut_ptr_as_uninit_mut` | yes | 35.33 | 1602.2 |
+| 2026-12-25 | #755 | `core::core::ptr::mut_ptr::<impl *mut T>::add` | `check_mut_ptr_add` | yes | 33.88 | 1602.9 |
+| 2026-12-25 | #755 | `core::core::mem::manually_drop::ManuallyDrop::take` | `check_manually_drop_take` | yes | 34.74 | 1606.6 |
+| 2026-12-25 | #755 | `core::core::mem::manually_drop::ManuallyDrop::drop` | `check_manually_drop_drop` | yes | 34.36 | 1603.2 |
+| 2026-12-25 | #755 | `core::core::ptr::const_ptr::<impl *const T>::sub` | `check_const_ptr_sub` | yes | 34.44 | 1602.3 |
+| 2026-12-25 | #755 | `core::core::ptr::const_ptr::<impl *const [T]>::get_unchecked` | `check_const_ptr_get_unchecked` | yes | 34.86 | 1603.6 |
 <!-- SCOREBOARD:END -->
 
 ## Verification & Anti-Cheat Contract
